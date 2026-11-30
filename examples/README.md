@@ -51,7 +51,7 @@
 | :--- | :--- | :--- | :--- |
 | [`board_diag.l`](board_diag.l) | `ESP32` / `I2C` / `Pin` / `WiFi` | **板子全方位深度体检诊断**：芯片型号、SRAM/PSRAM/Flash、WiFi/IP/MAC、GPIO 安全与电平检测、I2C 外设指纹智能识别扫描 | `l examples/board_diag.l` |
 | [`ota_remote_update.l`](ota_remote_update.l) | `OTA.update_script()` | 远程 HTTP(S) 空中拉取最新应用脚本，IEEE 802.3 CRC32 防篡改校验并热重载 | `l examples/ota_remote_update.l` |
-| [`web_ota_server.l`](web_ota_server.l) | `OTA.update_from_string()` / `TcpServer` | 局域网 Web OTA 控制台后台，手机/电脑浏览器打开即在线热更新代码 | `l examples/web_ota_server.l` |
+| [`web_ota_server.l`](web_ota_server.l) | `OTA` / `TcpServer` / `FS` / `eval` | **工业级 Web OTA 监控仪表盘与控制中心**：实时监控（CPU/Heap/Uptime/WiFi）、在线 OTA 固化与临时热执行、VFS 文件管理器、Web 交互控制台 (REPL)、硬件外设智能自检 | `l examples/web_ota_server.l` |
 
 ---
 

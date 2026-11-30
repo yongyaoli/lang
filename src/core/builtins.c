@@ -163,6 +163,34 @@ static Value b_exit(Interp *in, const Node *at, int argc, Value *argv) {
     exit(argc == 1 && val_is_number(argv[0]) ? (int)val_to_double(argv[0]) : 0);
 }
 
+static Value b_eval(Interp *in, const Node *at, int argc, Value *argv) {
+    if (argc < 1 || argv[0].type != V_STR) {
+        rt_error(in, at, "eval(代码字符串) 参数必须为字符串");
+    }
+    const char *code = val_get_cstr(argv[0]);
+    size_t len = strlen(code);
+    while (len > 0 && (code[len - 1] == ' ' || code[len - 1] == '\t' ||
+                       code[len - 1] == '\r' || code[len - 1] == '\n')) {
+        len--;
+    }
+    if (len == 0) return val_nil();
+
+    char *buf = NULL;
+    const char *eval_src = code;
+    if (code[len - 1] != ';' && code[len - 1] != '}') {
+        buf = (char *)malloc(len + 2);
+        if (buf) {
+            memcpy(buf, code, len);
+            buf[len] = ';';
+            buf[len + 1] = '\0';
+            eval_src = buf;
+        }
+    }
+    Value ret = interp_eval_source(in, at, eval_src, "<eval>");
+    if (buf) free(buf);
+    return ret;
+}
+
 static Value b_help(Interp *in, const Node *at, int argc, Value *argv);
 static Value b_copyright(Interp *in, const Node *at, int argc, Value *argv);
 static Value b_license(Interp *in, const Node *at, int argc, Value *argv);
@@ -183,6 +211,7 @@ static const Native core_natives[] = {
     {"write_file", 2, 2, b_write_file, "write_file(路径, 内容)", "写入文件,成功返回 true"},
     {"exit", 0, 1, b_exit, "exit([退出码])", "退出程序,默认退出码 0"},
     {"quit", 0, 1, b_exit, "quit([退出码])", "同 exit"},
+    {"eval", 1, 1, b_eval, "eval(代码字符串)", "动态执行指定的 L 语言代码并返回最后一个表达式的值"},
     {"help", 0, 1, b_help, "help([主题])", "显示帮助;主题可以是函数,或字符串如 \"keywords\""},
     {"copyright", 0, 0, b_copyright, "copyright()", "显示版权信息"},
     {"license", 0, 0, b_license, "license()", "显示许可信息"},
