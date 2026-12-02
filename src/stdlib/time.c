@@ -157,6 +157,14 @@ static Value f_sleep(Interp *in, const Node *at, int argc, Value *argv) {
     return val_nil();
 }
 
+static Value f_set_timezone(Interp *in, const Node *at, int argc, Value *argv) {
+    (void)argc;
+    need_arg(in, at, "set_timezone", argv, 0, V_STR, "string");
+    const char *tz = val_get_cstr(argv[0]);
+    l_hal_set_timezone(tz);
+    return val_bool(1);
+}
+
 static const Native time_natives[] = {
     {"time", 0, 0, f_time, "time()", "当前时间戳(秒)"},
     {"date", 0, 1, f_date, "date([时间戳])", "返回 \"YYYY-MM-DD\",缺省为今天"},
@@ -165,6 +173,7 @@ static const Native time_natives[] = {
     {"localtime", 0, 1, f_localtime, "localtime([时间戳])", "拆成 map:year month day hour minute second weekday yearday"},
     {"make_time", 3, 6, f_make_time, "make_time(年, 月, 日, [时, 分, 秒])", "构造时间戳,日期不存在返回 nil"},
     {"parse_time", 1, 1, f_parse_time, "parse_time(字符串)", "解析 \"YYYY-MM-DD[ HH:MM:SS]\",失败返回 nil"},
+    {"set_timezone", 1, 1, f_set_timezone, "set_timezone(时区串)", "设置本地时区 (如 \"CST-8\" 表示北京时间 UTC+8)"},
     {"sleep", 1, 1, f_sleep, "sleep(秒)", "暂停指定的秒数(可以是小数)"},
 };
 

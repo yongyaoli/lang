@@ -54,14 +54,19 @@ __declspec(dllimport) int __stdcall GetDiskFreeSpaceExA(
 
 #include "interp.h"
 #include "l_fs.h"
+#include "l_hal.h"
 #include "l_heap.h"
 
 #ifndef S_ISDIR
 #define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
 #endif
 
-/* 递归创建多级目录 (如 ./flash/data/logs) */
+/* 递归创建多级目录 (如 ./flash/data/logs); ESP-IDF SPIFFS 为扁平路径无需 mkdir */
 static int vfs_mkdir_p(const char *dir) {
+#if L_PLATFORM_ESP_IDF
+    (void)dir;
+    return 0;
+#else
     if (!dir || !*dir) return 0;
     char tmp[512];
     snprintf(tmp, sizeof(tmp), "%s", dir);
@@ -93,6 +98,7 @@ static int vfs_mkdir_p(const char *dir) {
 #else
     return mkdir(tmp, 0777);
 #endif
+#endif /* L_PLATFORM_ESP_IDF */
 }
 
 /* 确保指定文件路径的父目录已存在 */
@@ -141,13 +147,14 @@ const char *l_vfs_resolve_path(const char *path, char *out_buf, size_t cap) {
 
 /* ================= 1. FS 静态方法实现 ================= */
 
-/* FS.exists(path): 检查文件或目录是否存在 */
+/* FS.exists(path): 检查文件或目录是否存在 (使用 stat 兼容 ESP32 SPIFFS 与桌面端) */
 static Value m_fs_exists(Interp *in, const Node *at, Value self, int argc, Value *argv) {
     (void)self; (void)argc;
     need_arg(in, at, "FS.exists", argv, 0, V_STR, "string");
     char real_path[512];
     l_vfs_resolve_path(val_get_cstr(argv[0]), real_path, sizeof(real_path));
-    return val_bool(access(real_path, F_OK) == 0);
+    struct stat st;
+    return val_bool(stat(real_path, &st) == 0);
 }
 
 /* FS.read(path): 读取整个文件为文本字符串 */
@@ -260,8 +267,9 @@ static Value m_fs_remove(Interp *in, const Node *at, Value self, int argc, Value
     char real_path[512];
     l_vfs_resolve_path(val_get_cstr(argv[0]), real_path, sizeof(real_path));
 
-    /* 若不存在直接返回 false */
-    if (access(real_path, F_OK) != 0) {
+    /* 若不存在直接返回 false (使用 stat 兼容 ESP32 SPIFFS) */
+    struct stat st;
+    if (stat(real_path, &st) != 0) {
         return val_bool(0);
     }
 
@@ -421,7 +429,13 @@ static Value m_fs_info(Interp *in, const Node *at, Value self, int argc, Value *
     }
 #endif
 #else
-    fs_type = "LittleFS";
+    fs_type = "SPIFFS";
+    size_t sp_total = 0, sp_used = 0;
+    if (l_hal_fs_info(&sp_total, &sp_used) == 0) {
+        total = (double)sp_total;
+        used = (double)sp_used;
+        free_b = (sp_total >= sp_used) ? (double)(sp_total - sp_used) : 0.0;
+    }
 #endif
 
     Map *m = map_new(in);

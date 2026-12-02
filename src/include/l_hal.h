@@ -140,6 +140,15 @@ typedef struct {
 LHttpResponse l_hal_http_get(const char *url, const char *headers, int timeout_ms);
 LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len, const char *headers, int timeout_ms);
 int           l_hal_sntp_sync(const char *ntp_server, int timeout_ms);
+int           l_hal_set_timezone(const char *tz);
+
+/* ================= 13.1 系统软重启与真机持久化文件系统 (/flash) ================= */
+/* 软重启开发板 (真机调用 esp_restart(); PC 模拟输出日志并返回) */
+void l_hal_restart(void);
+/* 挂载 ESP32 物理持久化存储分区至 /flash (SPIFFS, 首次失败自动格式化); PC 端自动准备 ./flash 目录 */
+int  l_hal_fs_init(void);
+/* 查询真机持久化文件系统真实容量与已用字节数 (成功返回 0, 不支持返回 -1) */
+int  l_hal_fs_info(size_t *out_total, size_t *out_used);
 
 /* ================= 14. M7: GPIO 中断 / 软硬件定时器 / 看门狗 / 深度睡眠 HAL ================= */
 /* 统一事件模型: 硬件中断(真机 ISR)或模拟事件(PC)不直接回调脚本, 而是入队,

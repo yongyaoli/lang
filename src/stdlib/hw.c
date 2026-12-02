@@ -275,8 +275,14 @@ static Value m_esp_ticks_ms(Interp *in, const Node *at, Value self, int argc, Va
 }
 
 static Value m_esp_ticks_us(Interp *in, const Node *at, Value self, int argc, Value *argv) {
-    (void)at; (void)self; (void)argc; (void)argv;
+    (void)in; (void)at; (void)self; (void)argc; (void)argv;
     return val_int((int64_t)l_hal_ticks_us());
+}
+
+static Value m_esp_restart(Interp *in, const Node *at, Value self, int argc, Value *argv) {
+    (void)in; (void)at; (void)self; (void)argc; (void)argv;
+    l_hal_restart();
+    return val_bool(1);
 }
 
 static Value m_esp_delay_ms(Interp *in, const Node *at, Value self, int argc, Value *argv) {
@@ -749,6 +755,7 @@ static const ObjMethod esp32_methods[] = {
     {"upload",      2, 3, m_esp_upload,      "ESP32.upload(串口,脚本,[波特率])","通过串口(或 \"sim\")将脚本文件烧录到 ESP32 的 l_script 分区"},
     {"connect",     1, 3, m_esp_connect,     "ESP32.connect(串口,[代码或波特率],[代码])", "进入 ESP32 串口交互终端，或直接远程发送执行代码"},
     {"deepsleep",   0, 1, m_esp_deepsleep,  "ESP32.deepsleep([毫秒])",        "进入深度睡眠, 定时唤醒(真机复位重启, PC 模拟立即返回)"},
+    {"restart",     0, 0, m_esp_restart,    "ESP32.restart()",                "软重启开发板(真机立即复位重启, PC 模拟输出日志并返回)"},
     {"wake_reason", 0, 0, m_esp_wake_reason,"ESP32.wake_reason()",            "返回唤醒原因字典 {code, reason}"},
     {"watchdog_enable", 1, 1, m_esp_wdt_enable,  "ESP32.watchdog_enable(超时毫秒)", "启用看门狗, 超时未喂狗触发错误(真机为复位)"},
     {"watchdog_feed",   0, 0, m_esp_wdt_feed,    "ESP32.watchdog_feed()",           "喂狗, 重置看门狗计时"},

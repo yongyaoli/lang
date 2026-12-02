@@ -25,6 +25,7 @@ print(值, ...)
   localtime([时间戳])            拆成 map:year month day hour minute second weekday yearday
   make_time(年, 月, 日, [时, 分, 秒]) 构造时间戳,日期不存在返回 nil
   parse_time(字符串)             解析 "YYYY-MM-DD[ HH:MM:SS]",失败返回 nil
+  set_timezone(时区串)           设置本地时区 (如 "CST-8" 表示北京时间 UTC+8)
   sleep(秒)                      暂停指定的秒数(可以是小数)
 time()
     当前时间戳(秒)

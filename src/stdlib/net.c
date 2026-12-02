@@ -145,15 +145,76 @@ static Value f_wifi_scan(Interp *in, const Node *at, int argc, Value *argv) {
     return arr_val;
 }
 
-/* ================= 2. HTTP 请求与 SNTP 网络对时 ================= */
+/* ================= 2. HTTP/HTTPS 请求与 SNTP 网络对时 ================= */
 
-/* http_get(url, [timeout_ms]): 发起 HTTP GET 请求, 返回 {status, body, ok} */
+/* 将字符串或字典 Map 形式的请求头规范化为以 "\r\n" 分隔的 HTTP 头部文本 */
+static const char *normalize_http_headers(Value v, char **out_alloc) {
+    *out_alloc = NULL;
+    if (v.type == V_STR && v.as.str && v.as.str->len > 0) {
+        const char *s = v.as.str->chars;
+        size_t slen = v.as.str->len;
+        /* 若末尾未带换行, 补齐 "\r\n" 兼容 WinINet 与 ESP-IDF 解析 */
+        if (slen >= 2 && s[slen - 2] == '\r' && s[slen - 1] == '\n') {
+            return s;
+        }
+        char *buf = (char *)malloc(slen + 3);
+        if (!buf) return s;
+        memcpy(buf, s, slen);
+        buf[slen] = '\r';
+        buf[slen + 1] = '\n';
+        buf[slen + 2] = '\0';
+        *out_alloc = buf;
+        return buf;
+    }
+    if (v.type == V_MAP && v.as.map && v.as.map->count > 0) {
+        Map *m = v.as.map;
+        size_t cap = 256, len = 0;
+        char *buf = (char *)malloc(cap);
+        if (!buf) return NULL;
+        buf[0] = '\0';
+        for (int i = 0; i < m->count; i++) {
+            if (!m->keys[i]) continue;
+            const char *k = m->keys[i]->chars;
+            char *vs = value_to_string(m->vals[i], 0);
+            if (!vs) continue;
+            size_t need = strlen(k) + strlen(vs) + 4; /* ": " + "\r\n" */
+            if (len + need + 1 > cap) {
+                while (len + need + 1 > cap) cap *= 2;
+                char *nb = (char *)realloc(buf, cap);
+                if (!nb) { free(vs); free(buf); return NULL; }
+                buf = nb;
+            }
+            len += (size_t)snprintf(buf + len, cap - len, "%s: %s\r\n", k, vs);
+            free(vs);
+        }
+        *out_alloc = buf;
+        return buf;
+    }
+    return NULL;
+}
+
+/* http_get(url, [headers_or_timeout], [timeout_ms]): 发起 HTTP/HTTPS GET 请求, 返回 {status, body, ok, error} */
 static Value f_http_get(Interp *in, const Node *at, int argc, Value *argv) {
     need_arg(in, at, "http_get", argv, 0, V_STR, "string");
     const char *url = val_get_cstr(argv[0]);
-    int timeout_ms  = (argc > 1 && argv[1].type == V_INT) ? (int)argv[1].as.i : 10000;
 
-    LHttpResponse resp = l_hal_http_get(url, NULL, timeout_ms);
+    char *hdr_alloc = NULL;
+    const char *headers = NULL;
+    int timeout_ms = 15000;
+
+    if (argc >= 2) {
+        if (argv[1].type == V_INT) {
+            timeout_ms = (int)argv[1].as.i;
+        } else if (argv[1].type == V_STR || argv[1].type == V_MAP) {
+            headers = normalize_http_headers(argv[1], &hdr_alloc);
+            if (argc >= 3 && argv[2].type == V_INT) {
+                timeout_ms = (int)argv[2].as.i;
+            }
+        }
+    }
+
+    LHttpResponse resp = l_hal_http_get(url, headers, timeout_ms);
+    if (hdr_alloc) free(hdr_alloc);
 
     Map *m = map_new(in);
     Value mv = val_map(m);
@@ -178,7 +239,7 @@ static Value f_http_get(Interp *in, const Node *at, int argc, Value *argv) {
     return mv;
 }
 
-/* http_post(url, body, [headers], [timeout_ms]): 发起 HTTP POST 请求 */
+/* http_post(url, [body], [headers_str_or_map], [timeout_ms]): 发起 HTTP/HTTPS POST 请求 */
 static Value f_http_post(Interp *in, const Node *at, int argc, Value *argv) {
     need_arg(in, at, "http_post", argv, 0, V_STR, "string");
     const char *url = val_get_cstr(argv[0]);
@@ -195,10 +256,22 @@ static Value f_http_post(Interp *in, const Node *at, int argc, Value *argv) {
         }
     }
 
-    const char *headers = (argc > 2 && argv[2].type == V_STR) ? val_get_cstr(argv[2]) : NULL;
-    int timeout_ms      = (argc > 3 && argv[3].type == V_INT) ? (int)argv[3].as.i : 10000;
+    char *hdr_alloc = NULL;
+    const char *headers = NULL;
+    int timeout_ms = 15000;
+    if (argc > 2) {
+        if (argv[2].type == V_INT) {
+            timeout_ms = (int)argv[2].as.i;
+        } else {
+            headers = normalize_http_headers(argv[2], &hdr_alloc);
+        }
+    }
+    if (argc > 3 && argv[3].type == V_INT) {
+        timeout_ms = (int)argv[3].as.i;
+    }
 
     LHttpResponse resp = l_hal_http_post(url, body_data, body_len, headers, timeout_ms);
+    if (hdr_alloc) free(hdr_alloc);
 
     Map *m = map_new(in);
     Value mv = val_map(m);
@@ -634,8 +707,8 @@ static const Native net_natives[] = {
     {"wifi_mac",          0, 0, f_wifi_mac,          "wifi_mac()",                             "获取 WiFi 硬件物理 MAC 地址"},
     {"wifi_ap",           1, 2, f_wifi_ap,           "wifi_ap(ssid, [pwd])",                   "开启 SoftAP 热点模式, 失败抛出带原因的可捕获错误"},
     {"wifi_scan",         0, 0, f_wifi_scan,         "wifi_scan()",                            "扫描周围 WiFi 热点, 返回字典数组"},
-    {"http_get",          1, 2, f_http_get,          "http_get(url, [timeout_ms])",            "发起 HTTP/HTTPS GET 请求, 返回 {status, body, ok, error}"},
-    {"http_post",         1, 4, f_http_post,         "http_post(url, [body], [hdr], [to])",    "发起 HTTP/HTTPS POST 请求, 返回 {status, body, ok, error}"},
+    {"http_get",          1, 3, f_http_get,          "http_get(url, [headers_or_to], [to])",   "发起 HTTP/HTTPS GET 请求 (支持自定义头字典/字符串与 chunked 响应)"},
+    {"http_post",         1, 4, f_http_post,         "http_post(url, [body], [hdr], [to])",    "发起 HTTP/HTTPS POST 请求 (支持 JSON/自定义头字典/HTTPS 证书校验)"},
     {"sntp_sync",         0, 2, f_sntp_sync,         "sntp_sync([ntp_server], [timeout_ms])",  "网络对时, 成功返回 true, 失败抛出带原因的可捕获错误"},
     {"Tcp",               2, 3, f_tcp,               "Tcp(host, port, [timeout_ms=5000])",     "创建 TCP 客户端并连接, 失败抛出带原因的可捕获错误; 方法: send/recv/recv_bytes/close/info"},
     {"TcpServer",         1, 3, f_tcpserver,         "TcpServer(port, [host=\"0.0.0.0\"], [backlog=5])", "创建 TCP 服务端并监听端口; 方法: accept/is_listening/close/info"},

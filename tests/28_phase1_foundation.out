@@ -1,0 +1,9 @@
+--- 1. 时区设置 (set_timezone) 与时间格式化 ---
+set_timezone(CST-8) 成功, 格式化时间有效: true
+--- 2. 系统软重启接口 (ESP32.restart) ---
+[SIM] ESP32.restart() 触发模拟软重启 (PC 宿主环境不中止进程)
+--- 3. VFS 持久化存储 (日程 JSON 读写与 stat 兼容检查) ---
+VFS 日程持久化读写校验通过
+--- 4. HTTP 客户端 Map/String 请求头参数兼容检查 ---
+HTTP/HTTPS 自定义请求头接口校验通过
+=== Phase 1 四项底层地基测试全部通过 ===

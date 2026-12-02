@@ -186,6 +186,12 @@ void app_main(void) {
 
     interp_init(&s_interp);
 
+    /* 设置默认时区为北京时间 (UTC+8, CST-8), 确保日程提醒与时间戳本地化准确 */
+    l_hal_set_timezone("CST-8");
+
+    /* 挂载物理 Flash 持久化存储分区 (SPIFFS -> /flash), 供 VFS 存储日程/配置/日志 */
+    int fs_ok = (l_hal_fs_init() == 0);
+
 #if defined(CONFIG_IDF_TARGET_ESP32S3)
     exec_snippet("ESP32.set_chip(\"ESP32-S3\");", "<init>", 0);
 #elif defined(CONFIG_IDF_TARGET_ESP32C3)
@@ -196,6 +202,15 @@ void app_main(void) {
 
     printf("\r\n================================================\r\n");
     printf("  L 语言 ESP32 固件 %s (%s)\r\n", L_VERSION, l_hal_idf_version());
+    if (fs_ok) {
+        size_t fs_total = 0, fs_used = 0;
+        if (l_hal_fs_info(&fs_total, &fs_used) == 0) {
+            printf("  VFS 持久化存储 /flash 已挂载 (已用 %u KB / 总计 %u KB)\r\n",
+                   (unsigned)(fs_used / 1024), (unsigned)(fs_total / 1024));
+        }
+    } else {
+        printf("  警告: VFS 持久化存储分区 /flash 挂载失败\r\n");
+    }
     printf("  输入 help() 查看帮助, 输入 ESP32.status() 查看系统与网络状态\r\n");
     printf("================================================\r\n");
 

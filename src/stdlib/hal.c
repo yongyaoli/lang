@@ -27,6 +27,10 @@
 #  include "esp_netif.h"
 #  include "esp_event.h"
 #  include "esp_http_client.h"
+#  ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+#    include "esp_crt_bundle.h"
+#  endif
+#  include "esp_spiffs.h"
 #  include "esp_sntp.h"
 #  include "nvs_flash.h"
 #  include "freertos/FreeRTOS.h"
@@ -1487,7 +1491,9 @@ int l_hal_wifi_scan(LWifiApRecord *records, int max_records) {
     return (int)ap_count;
 }
 
-/* ================= 13. HTTP 客户端与 SNTP 网络对时 HAL 实现 (ESP-IDF) ================= */
+/* ================= 13. HTTP/HTTPS 客户端与 SNTP 网络对时 HAL 实现 (ESP-IDF) ================= */
+
+#define L_ESP_HTTP_MAX_BODY (128 * 1024) /* 单次 HTTP 响应体安全上限 128KB, 防止恶意大包耗尽 SRAM */
 
 typedef struct {
     char   *buf;
@@ -1498,47 +1504,105 @@ typedef struct {
 static esp_err_t _http_event_handler(esp_http_client_event_t *evt) {
     HttpRespBuffer *resp = (HttpRespBuffer *)evt->user_data;
     if (evt->event_id == HTTP_EVENT_ON_DATA) {
-        if (!esp_http_client_is_chunked_response(evt->client)) {
-            if (resp && evt->data && evt->data_len > 0) {
-                if (resp->len + evt->data_len + 1 > resp->cap) {
-                    size_t new_cap = (resp->len + evt->data_len + 1) * 2;
-                    char *new_buf = realloc(resp->buf, new_cap);
-                    if (new_buf) {
-                        resp->buf = new_buf;
-                        resp->cap = new_cap;
-                    }
+        /* 同时兼容定长 Content-Length 与流式 Transfer-Encoding: chunked 响应 (大模型/天气等云 API 必备) */
+        if (resp && evt->data && evt->data_len > 0) {
+            size_t avail = (resp->len < L_ESP_HTTP_MAX_BODY) ? (L_ESP_HTTP_MAX_BODY - resp->len) : 0;
+            size_t copy_len = ((size_t)evt->data_len < avail) ? (size_t)evt->data_len : avail;
+            if (copy_len == 0) return ESP_OK;
+
+            if (resp->len + copy_len + 1 > resp->cap) {
+                size_t new_cap = (resp->len + copy_len + 1) * 2;
+                if (new_cap > L_ESP_HTTP_MAX_BODY + 1) new_cap = L_ESP_HTTP_MAX_BODY + 1;
+                char *new_buf = (char *)realloc(resp->buf, new_cap);
+                if (new_buf) {
+                    resp->buf = new_buf;
+                    resp->cap = new_cap;
                 }
-                if (resp->buf && resp->len + evt->data_len < resp->cap) {
-                    memcpy(resp->buf + resp->len, evt->data, evt->data_len);
-                    resp->len += evt->data_len;
-                    resp->buf[resp->len] = '\0';
-                }
+            }
+            if (resp->buf && resp->len + copy_len < resp->cap) {
+                memcpy(resp->buf + resp->len, evt->data, copy_len);
+                resp->len += copy_len;
+                resp->buf[resp->len] = '\0';
             }
         }
     }
     return ESP_OK;
 }
 
+/* 纯 C99 大小写不敏感 ASCII 字符串比较 (避免依赖 <strings.h>) */
+static int l_ascii_ieq(const char *a, const char *b) {
+    while (*a && *b) {
+        char ca = (*a >= 'A' && *a <= 'Z') ? (char)(*a + 32) : *a;
+        char cb = (*b >= 'A' && *b <= 'Z') ? (char)(*b + 32) : *b;
+        if (ca != cb) return 0;
+        a++; b++;
+    }
+    return *a == *b;
+}
+
+/* 解析按换行分隔的 "Key: Value" 请求头字符串并逐条写入 esp_http_client, 返回是否包含 Content-Type */
+static int esp_http_apply_headers(esp_http_client_handle_t client, const char *headers) {
+    int has_content_type = 0;
+    if (!client || !headers || !*headers) return 0;
+
+    const char *p = headers;
+    while (*p) {
+        const char *line_end = strchr(p, '\n');
+        size_t line_len = line_end ? (size_t)(line_end - p) : strlen(p);
+        while (line_len > 0 && (p[line_len - 1] == '\r' || p[line_len - 1] == ' ' || p[line_len - 1] == '\t')) {
+            line_len--;
+        }
+        const char *colon = (const char *)memchr(p, ':', line_len);
+        if (colon && colon > p) {
+            size_t klen = (size_t)(colon - p);
+            const char *val = colon + 1;
+            size_t vlen = line_len - klen - 1;
+            while (klen > 0 && (p[klen - 1] == ' ' || p[klen - 1] == '\t')) klen--;
+            while (vlen > 0 && (*val == ' ' || *val == '\t')) { val++; vlen--; }
+            if (klen > 0 && klen < 128 && vlen < 1024) {
+                char kbuf[128];
+                char vbuf[1024];
+                memcpy(kbuf, p, klen);
+                kbuf[klen] = '\0';
+                memcpy(vbuf, val, vlen);
+                vbuf[vlen] = '\0';
+                esp_http_client_set_header(client, kbuf, vbuf);
+                if (l_ascii_ieq(kbuf, "Content-Type")) has_content_type = 1;
+            }
+        }
+        if (!line_end) break;
+        p = line_end + 1;
+    }
+    return has_content_type;
+}
+
 LHttpResponse l_hal_http_get(const char *url, const char *headers, int timeout_ms) {
-    (void)headers;
     LHttpResponse res = {-1, NULL, 0, NULL};
     HttpRespBuffer buf = {NULL, 0, 0};
     buf.cap = 1024;
-    buf.buf = malloc(buf.cap);
+    buf.buf = (char *)malloc(buf.cap);
     if (buf.buf) buf.buf[0] = '\0';
 
-    esp_http_client_config_t config = {
-        .url = url,
-        .event_handler = _http_event_handler,
-        .user_data = &buf,
-        .timeout_ms = timeout_ms > 0 ? timeout_ms : 10000,
-    };
+    esp_http_client_config_t config;
+    memset(&config, 0, sizeof(config));
+    config.url = url;
+    config.event_handler = _http_event_handler;
+    config.user_data = &buf;
+    config.timeout_ms = timeout_ms > 0 ? timeout_ms : 15000;
+    config.buffer_size = 2048;
+    config.buffer_size_tx = 2048;
+#ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+    config.crt_bundle_attach = esp_crt_bundle_attach;
+#endif
+
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (!client) {
         free(buf.buf);
         res.err_msg = strdup("初始化 HTTP 客户端失败");
         return res;
     }
+
+    esp_http_apply_headers(client, headers);
 
     esp_err_t err = esp_http_client_perform(client);
     if (err == ESP_OK) {
@@ -1555,25 +1619,38 @@ LHttpResponse l_hal_http_get(const char *url, const char *headers, int timeout_m
 }
 
 LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len, const char *headers, int timeout_ms) {
-    (void)headers;
     LHttpResponse res = {-1, NULL, 0, NULL};
     HttpRespBuffer buf = {NULL, 0, 0};
     buf.cap = 1024;
-    buf.buf = malloc(buf.cap);
+    buf.buf = (char *)malloc(buf.cap);
     if (buf.buf) buf.buf[0] = '\0';
 
-    esp_http_client_config_t config = {
-        .url = url,
-        .event_handler = _http_event_handler,
-        .user_data = &buf,
-        .timeout_ms = timeout_ms > 0 ? timeout_ms : 10000,
-        .method = HTTP_METHOD_POST,
-    };
+    esp_http_client_config_t config;
+    memset(&config, 0, sizeof(config));
+    config.url = url;
+    config.event_handler = _http_event_handler;
+    config.user_data = &buf;
+    config.timeout_ms = timeout_ms > 0 ? timeout_ms : 15000;
+    config.method = HTTP_METHOD_POST;
+    config.buffer_size = 2048;
+    config.buffer_size_tx = 2048;
+#ifdef CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+    config.crt_bundle_attach = esp_crt_bundle_attach;
+#endif
+
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (!client) {
         free(buf.buf);
         res.err_msg = strdup("初始化 HTTP 客户端失败");
         return res;
+    }
+
+    int has_ct = esp_http_apply_headers(client, headers);
+    if (!has_ct) {
+        /* 若未显式指定 Content-Type, 自动检测 JSON 正文或回退表单类型 */
+        int looks_json = (data && data_len > 0 && (data[0] == '{' || data[0] == '['));
+        esp_http_client_set_header(client, "Content-Type",
+                                   looks_json ? "application/json" : "application/x-www-form-urlencoded");
     }
 
     if (data && data_len > 0) {
@@ -1594,9 +1671,24 @@ LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len
     return res;
 }
 
+int l_hal_set_timezone(const char *tz) {
+    if (!tz || !*tz) tz = "CST-8";
+    setenv("TZ", tz, 1);
+    tzset();
+    return 0;
+}
+
 int l_hal_sntp_sync(const char *ntp_server, int timeout_ms) {
+    /* 若尚未设置时区, 默认配置为北京时间 UTC+8 (CST-8) */
+    if (!getenv("TZ")) {
+        l_hal_set_timezone("CST-8");
+    }
+    /* 防止重复调用 esp_sntp_init() 触发 ESP-IDF v5 断言 */
+    if (esp_sntp_enabled()) {
+        esp_sntp_stop();
+    }
     esp_sntp_setoperatingmode(SNTP_OPMODE_POLL);
-    esp_sntp_setservername(0, (ntp_server && *ntp_server) ? ntp_server : "pool.ntp.org");
+    esp_sntp_setservername(0, (ntp_server && *ntp_server) ? ntp_server : "ntp.aliyun.com");
     esp_sntp_init();
 
     int waited_ms = 0;
@@ -1607,6 +1699,45 @@ int l_hal_sntp_sync(const char *ntp_server, int timeout_ms) {
         waited_ms += step_ms;
     }
     return (sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) ? 0 : -1;
+}
+
+/* ================= 13.1 系统软重启与真机持久化文件系统 (/flash SPIFFS) ================= */
+
+static int s_spiffs_mounted = 0;
+
+void l_hal_restart(void) {
+    fflush(stdout);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    esp_restart();
+}
+
+int l_hal_fs_init(void) {
+    if (s_spiffs_mounted) return 0;
+    esp_vfs_spiffs_conf_t conf = {
+        .base_path = "/flash",
+        .partition_label = "storage",
+        .max_files = 8,
+        .format_if_mount_failed = true
+    };
+    esp_err_t ret = esp_vfs_spiffs_register(&conf);
+    if (ret != ESP_OK) {
+        return -1;
+    }
+    s_spiffs_mounted = 1;
+    return 0;
+}
+
+int l_hal_fs_info(size_t *out_total, size_t *out_used) {
+    if (!s_spiffs_mounted) {
+        if (l_hal_fs_init() != 0) return -1;
+    }
+    size_t total = 0, used = 0;
+    if (esp_spiffs_info("storage", &total, &used) != ESP_OK) {
+        return -1;
+    }
+    if (out_total) *out_total = total;
+    if (out_used)  *out_used  = used;
+    return 0;
 }
 
 /* ================= 9. BLE HAL 实现 (ESP-IDF 平台) ================= */
@@ -1822,20 +1953,21 @@ int l_hal_wifi_scan(LWifiApRecord *records, int max_records) {
 
 #if defined(_WIN32)
 LHttpResponse l_hal_http_get(const char *url, const char *headers, int timeout_ms) {
-    (void)headers;
     LHttpResponse res = {-1, NULL, 0, NULL};
-    HINTERNET hInternet = InternetOpenA("LLang/0.1.0", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
+    HINTERNET hInternet = InternetOpenA("LLang/0.2.1", INTERNET_OPEN_TYPE_PRECONFIG, NULL, NULL, 0);
     if (!hInternet) {
         res.err_msg = strdup("无法初始化网络连接 (InternetOpen 失败)");
         return res;
     }
 
-    DWORD timeout = timeout_ms > 0 ? (DWORD)timeout_ms : 10000;
+    DWORD timeout = timeout_ms > 0 ? (DWORD)timeout_ms : 15000;
     InternetSetOptionA(hInternet, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
     InternetSetOptionA(hInternet, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
 
     DWORD flags = INTERNET_FLAG_RELOAD | INTERNET_FLAG_NO_CACHE_WRITE | INTERNET_FLAG_IGNORE_CERT_CN_INVALID | INTERNET_FLAG_IGNORE_CERT_DATE_INVALID;
-    HINTERNET hUrl = InternetOpenUrlA(hInternet, url, NULL, 0, flags, 0);
+    const char *hdr = (headers && *headers) ? headers : NULL;
+    DWORD hdr_len = hdr ? (DWORD)strlen(hdr) : 0;
+    HINTERNET hUrl = InternetOpenUrlA(hInternet, url, hdr, hdr_len, flags, 0);
     if (!hUrl) {
         InternetCloseHandle(hInternet);
         res.err_msg = strdup("打开 URL 失败 (网络不可达或 DNS 解析错误)");
@@ -1888,8 +2020,10 @@ LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len
         return res;
     }
 
-    DWORD timeout = timeout_ms > 0 ? (DWORD)timeout_ms : 10000;
+    DWORD timeout = timeout_ms > 0 ? (DWORD)timeout_ms : 15000;
     InternetSetOptionA(hInternet, INTERNET_OPTION_CONNECT_TIMEOUT, &timeout, sizeof(timeout));
+    InternetSetOptionA(hInternet, INTERNET_OPTION_RECEIVE_TIMEOUT, &timeout, sizeof(timeout));
+    InternetSetOptionA(hInternet, INTERNET_OPTION_SEND_TIMEOUT, &timeout, sizeof(timeout));
 
     char host[256] = {0};
     char path[1024] = {0};
@@ -1927,7 +2061,12 @@ LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len
         return res;
     }
 
-    const char *default_hdr = headers ? headers : "Content-Type: application/x-www-form-urlencoded\r\n";
+    const char *default_hdr = headers;
+    if (!default_hdr || !*default_hdr) {
+        int looks_json = (data && data_len > 0 && (data[0] == '{' || data[0] == '['));
+        default_hdr = looks_json ? "Content-Type: application/json\r\n"
+                                 : "Content-Type: application/x-www-form-urlencoded\r\n";
+    }
     BOOL sent = HttpSendRequestA(hReq, default_hdr, (DWORD)strlen(default_hdr), (LPVOID)data, (DWORD)data_len);
     if (!sent) {
         InternetCloseHandle(hReq);
@@ -1981,9 +2120,35 @@ LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len
 }
 #endif
 
+int l_hal_set_timezone(const char *tz) {
+    if (!tz || !*tz) tz = "CST-8";
+#if defined(_WIN32)
+    _putenv_s("TZ", tz);
+    _tzset();
+#else
+    setenv("TZ", tz, 1);
+    tzset();
+#endif
+    return 0;
+}
+
 int l_hal_sntp_sync(const char *ntp_server, int timeout_ms) {
     (void)ntp_server; (void)timeout_ms;
     return 0; /* PC 宿主端时钟由操作系统同步，默认已处于精准同步状态 */
+}
+
+void l_hal_restart(void) {
+    printf("[SIM] ESP32.restart() 触发模拟软重启 (PC 宿主环境不中止进程)\n");
+    fflush(stdout);
+}
+
+int l_hal_fs_init(void) {
+    return 0; /* PC 宿主环境由 fs.c 透明映射本地 ./flash 目录 */
+}
+
+int l_hal_fs_info(size_t *out_total, size_t *out_used) {
+    (void)out_total; (void)out_used;
+    return -1; /* PC 宿主环境由 fs.c 使用系统磁盘查询接口 */
 }
 
 #endif /* L_PLATFORM_ESP_IDF */

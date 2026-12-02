@@ -66,10 +66,14 @@
 
 /* ================= 3. 运行时与内存参数配置 ================= */
 
-/* 初始 GC 触发阈值 (字节): ESP32 默认 32KB, PC 宿主默认 1MB */
+/* 初始 GC 触发阈值 (字节): ESP32-S3 默认 64KB, 其它 ESP32 默认 32KB, PC 宿主默认 1MB */
 #ifndef L_GC_INIT_THRESHOLD
 #  if L_PLATFORM_ESP_IDF
-#    define L_GC_INIT_THRESHOLD (32 * 1024)
+#    if defined(CONFIG_IDF_TARGET_ESP32S3)
+#      define L_GC_INIT_THRESHOLD (64 * 1024)
+#    else
+#      define L_GC_INIT_THRESHOLD (32 * 1024)
+#    endif
 #  else
 #    define L_GC_INIT_THRESHOLD (1024 * 1024)
 #  endif
@@ -86,10 +90,15 @@
 
 /* ================= 3.1 固定静态堆分配器 (M7) =================
  * 解释器全部托管内存 (GC 对象 + 内部缓冲) 收敛到一块编译期定长的
- * 静态池, 消除运行期 malloc 碎片化。0 表示直接透传 libc (PC 宿主默认)。 */
+ * 静态池, 消除运行期 malloc 碎片化。0 表示直接透传 libc (PC 宿主默认)。
+ * ESP32-S3 拥有 512KB 内部 SRAM, 默认放宽至 160KB 以从容支撑 Web 看板与大模型 JSON 解析。 */
 #ifndef L_STATIC_HEAP_SIZE
 #  if L_PLATFORM_ESP_IDF
-#    define L_STATIC_HEAP_SIZE (64 * 1024)   /* 适配 320KB SRAM */
+#    if defined(CONFIG_IDF_TARGET_ESP32S3)
+#      define L_STATIC_HEAP_SIZE (160 * 1024)
+#    else
+#      define L_STATIC_HEAP_SIZE (64 * 1024) /* 适配 320KB SRAM */
+#    endif
 #  else
 #    define L_STATIC_HEAP_SIZE 0
 #  endif
