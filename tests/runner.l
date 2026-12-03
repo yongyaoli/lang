@@ -43,7 +43,8 @@ let tests = [
     {"name": "25_fs.l",                "desc": "统一虚拟文件系统与流式大文件句柄"},
     {"name": "26_ota.l",               "desc": "OTA 空中升级与 Web OTA 内存热重载"},
     {"name": "27_vm_stress.l",         "desc": "栈式VM与预编译字节码深度压测"},
-    {"name": "28_phase1_foundation.l", "desc": "Phase 1 地基: 时区/软重启/VFS/HTTP头"}
+    {"name": "28_phase1_foundation.l", "desc": "Phase 1 地基: 时区/软重启/VFS/HTTP头"},
+    {"name": "29_smart_butler.l",      "desc": "Phase 2 智能管家: Buzzer/Scheduler/LLM"}
 ];
 
 let total = len(tests);

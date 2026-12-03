@@ -44,11 +44,15 @@
 | [`drivers/HC_SR04.l`](drivers/HC_SR04.l) | GPIO 超声波测距传感器 | 微秒级脉宽测距、环境温度声速动态补偿与平滑中位数滤波 |
 | [`drivers/Servo.l`](drivers/Servo.l) | PWM 180°/360° 舵机角度控制器 | 20ms 标准周期控制、微秒脉冲写入、平滑步进旋转与 360° 连续调速 |
 | [`drivers/WS2812.l`](drivers/WS2812.l) | 单总线 GPIO RGB 幻彩灯珠 | GRB 色彩缓冲与彩虹渐变色轮算法 (`wheel()`) |
+| [`drivers/Buzzer.l`](drivers/Buzzer.l) | PWM 无源蜂鸣器提示音与旋律 | 十二平均律音阶表、闹钟旋律、成功提示音、超限告警音与静音控制 |
+| [`drivers/Scheduler.l`](drivers/Scheduler.l) | 持久化日程与闹钟调度引擎 | 基于 `/flash/schedules.json` 与北京时间，支持单次/每日重复、到点防重入回调与 AI 摘要 |
+| [`drivers/LLM.l`](drivers/LLM.l) | 通用大模型智能问答客户端 | OpenAI 兼容协议 (DeepSeek/通义/智谱/Ollama)，自动注入实时环境与日程上下文，支持自然语言动作指令解析 |
 | [`drivers/demo_all.l`](drivers/demo_all.l) | 多传感器联动工作站 | OLED 屏幕实时绘制温湿度数值并同步幻彩状态指示灯 |
 
-### 5. 无线空中升级与系统运维诊断 (OTA & Diagnostics)
+### 5. 智能家居管家、无线空中升级与系统运维诊断 (Smart Home & OTA)
 | 示例文件 | 核心 API / 硬件 | 功能说明 | 运行命令 |
 | :--- | :--- | :--- | :--- |
+| [`smart_butler.l`](smart_butler.l) | `AHT20` / `FS` / `LLM` / `Scheduler` / `OTA` | **L-Butler 智能家居桌面管家 (MVP)**：温湿度实时监测与趋势曲线、持久化日程闹钟、AI 智能问答（一句话建日程）、在线配置保存与无线 OTA 热更新 | `l examples/smart_butler.l` |
 | [`board_diag.l`](board_diag.l) | `ESP32` / `I2C` / `Pin` / `WiFi` | **板子全方位深度体检诊断**：芯片型号、SRAM/PSRAM/Flash、WiFi/IP/MAC、GPIO 安全与电平检测、I2C 外设指纹智能识别扫描 | `l examples/board_diag.l` |
 | [`ota_remote_update.l`](ota_remote_update.l) | `OTA.update_script()` | 远程 HTTP(S) 空中拉取最新应用脚本，IEEE 802.3 CRC32 防篡改校验并热重载 | `l examples/ota_remote_update.l` |
 | [`web_ota_server.l`](web_ota_server.l) | `OTA` / `TcpServer` / `FS` / `eval` | **工业级 Web OTA 监控仪表盘与控制中心**：实时监控（CPU/Heap/Uptime/WiFi）、在线 OTA 固化与临时热执行、VFS 文件管理器、Web 交互控制台 (REPL)、硬件外设智能自检 | `l examples/web_ota_server.l` |

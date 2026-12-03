@@ -13,6 +13,9 @@
 | [`HC_SR04.l`](HC_SR04.l) | 超声波测距传感器 | GPIO (Trig/Echo) | 微秒级脉冲测距、环境温度声速动态补偿、滤波平滑中位数算法 |
 | [`Servo.l`](Servo.l) | 180° / 360° 舵机角度控制器 | PWM / LEDC (50Hz) | 20ms 标准周期控制、微秒脉宽精确设定、平滑步进旋转 (`sweep_to`)、360° 连续调速 |
 | [`WS2812.l`](WS2812.l) | 单总线 RGB 全彩灯带 (NeoPixel) | GPIO / 单总线 | GRB 24 位色彩缓冲、单个/全局填充、彩虹色轮算法 (`wheel`) |
+| [`Buzzer.l`](Buzzer.l) | 无源蜂鸣器提示音与旋律 | PWM / LEDC | 音阶频率表、`beep`、`play_alarm`、`play_alert`、`play_success` 与静音控制 |
+| [`Scheduler.l`](Scheduler.l) | 持久化日程提醒与闹钟引擎 | VFS (`/flash`) + SNTP | 单次/每日重复日程、JSON 掉电持久化、分钟级防重入触发与中文摘要 |
+| [`LLM.l`](LLM.l) | 通用大模型智能问答客户端 | HTTPS + JSON | 兼容 DeepSeek/通义/智谱/Ollama、居家上下文注入、动作标签解析、离线演示兜底 |
 | [`demo_all.l`](demo_all.l) | 综合工作站演示程序 | I2C + GPIO | 协同读取温湿度传感器，并在 OLED 屏幕与 RGB 状态灯上实时显示 |
 
 ---
