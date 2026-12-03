@@ -4,8 +4,9 @@
 // 特性:
 //   1. 支持实时家居上下文注入 (室温/湿度/北京时间/日程摘要)
 //   2. 支持对话滑窗记忆 (自动裁剪历史, 严格控制 ESP32 SRAM 占用)
-//   3. 支持自然语言解析动作指令 (如 [ACTION:ADD_SCHEDULE|20:00|吃药])
-//   4. 未配置 API Key 时自动降级为本地离线智能管家应答引擎, 零门槛开箱体验
+//   3. 支持自然语言解析动作指令 (单次/每日/每周/每月):
+//      [ACTION:ADD_SCHEDULE|HH:MM|事项|once/daily/weekly/monthly|day_rule]
+//   4. 强大的中文自然语言日程解析 (支持“每月28号”、“每周一”、“晚上8点半”、“明天上午9点”等)
 // ============================================================================
 
 import "json";
@@ -34,7 +35,46 @@ let LLM_PRESETS = {
     }
 };
 
-// 从回复文本中提取嵌入式管家动作指令: [ACTION:ADD_SCHEDULE|HH:MM|事件内容]
+fn _pad2(n) {
+    let v = floor(n);
+    return (v < 10 ? "0" : "") + str(v);
+}
+
+fn _is_digit(ch) {
+    return ch != nil and len(ch) == 1 and ch >= "0" and ch <= "9";
+}
+
+// 从字符串头部提取连续数字 (返回 {val, len} 或 nil)
+fn _read_leading_int(s) {
+    let n = 0;
+    let i = 0;
+    while i < len(s) {
+        let ch = substr(s, i, 1);
+        if not _is_digit(ch) { break; }
+        n = n * 10 + floor(num(ch));
+        i = i + 1;
+    }
+    if i == 0 { return nil; }
+    return {"val": n, "len": i};
+}
+
+// 从字符串尾部提取连续数字 (返回 {val, start} 或 nil)
+fn _read_trailing_int(s) {
+    let end = len(s);
+    let i = end;
+    while i > 0 {
+        let ch = substr(s, i - 1, 1);
+        if not _is_digit(ch) { break; }
+        i = i - 1;
+    }
+    if i == end { return nil; }
+    let v = num(substr(s, i, end - i));
+    if v == nil { return nil; }
+    return {"val": floor(v), "start": i};
+}
+
+// 从回复文本中提取嵌入式管家动作指令:
+// 格式: [ACTION:ADD_SCHEDULE|HH:MM|事件内容|once/daily/weekly/monthly|day_rule]
 fn parse_butler_actions(reply_text) {
     let actions = [];
     if reply_text == nil or len(reply_text) == 0 { return actions; }
@@ -58,7 +98,8 @@ fn parse_butler_actions(reply_text) {
                     "type": "ADD_SCHEDULE",
                     "time": trim(parts[1]),
                     "title": trim(parts[2]),
-                    "repeat": len(parts) >= 4 ? trim(parts[3]) : "once"
+                    "repeat": len(parts) >= 4 ? trim(parts[3]) : "once",
+                    "day_rule": len(parts) >= 5 ? trim(parts[4]) : ""
                 });
             }
         }
@@ -67,27 +108,173 @@ fn parse_butler_actions(reply_text) {
     return actions;
 }
 
-// 从用户输入中简易提取 "HH:MM" 格式时间 (用于无 Key 本地离线仿真引擎)
-fn extract_hhmm(text) {
+// 从中文自然语言中提取 HH:MM 时刻 (支持 "20:30"、"8点半"、"晚上8点"、"下午3点15分")
+// 返回 {time: "HH:MM", span: "原始匹配文本"} 或 nil
+fn extract_cn_time(text) {
     if text == nil { return nil; }
     let t = replace(text, "：", ":");
+
+    // 1. 优先匹配标准 HH:MM
     let colon = find(t, ":");
-    if colon < 1 or colon + 2 >= len(t) { return nil; }
-    let h_start = colon - 2;
-    if h_start < 0 { h_start = 0; }
-    let h_str = trim(substr(t, h_start, colon - h_start));
-    if len(h_str) == 2 {
-        let c0 = substr(h_str, 0, 1);
-        if c0 < "0" or c0 > "9" { h_str = substr(h_str, 1, 1); }
+    if colon >= 1 and colon + 2 < len(t) {
+        let left_num = _read_trailing_int(substr(t, 0, colon));
+        let right_num = _read_leading_int(substr(t, colon + 1));
+        if left_num != nil and right_num != nil {
+            let h = left_num.val;
+            let m = right_num.val;
+            if (contains(t, "下午") or contains(t, "晚上") or contains(t, "傍晚")) and h >= 1 and h <= 11 {
+                h = h + 12;
+            }
+            if h >= 0 and h <= 23 and m >= 0 and m <= 59 {
+                let raw_span = substr(t, left_num.start, (colon - left_num.start) + 1 + right_num.len);
+                return {"time": _pad2(h) + ":" + _pad2(m), "span": raw_span};
+            }
+        }
     }
-    let m_str = substr(t, colon + 1, 2);
-    let h = num(h_str);
-    let m = num(m_str);
-    if h == nil or m == nil { return nil; }
-    if h < 0 or h > 23 or m < 0 or m > 59 { return nil; }
-    let hs = (h < 10 ? "0" : "") + str(floor(h));
-    let ms = (m < 10 ? "0" : "") + str(floor(m));
-    return hs + ":" + ms;
+
+    // 2. 匹配中文 "N点[半 | M分]"
+    let dian = find(t, "点");
+    if dian >= 1 {
+        let left_num = _read_trailing_int(substr(t, 0, dian));
+        if left_num != nil {
+            let h = left_num.val;
+            let m = 0;
+            let after_dian = substr(t, dian + len("点"));
+            let extra_len = len("点");
+            if len(after_dian) >= len("半") and substr(after_dian, 0, len("半")) == "半" {
+                m = 30;
+                extra_len = extra_len + len("半");
+            } else {
+                let mn = _read_leading_int(after_dian);
+                if mn != nil and mn.val >= 0 and mn.val <= 59 {
+                    m = mn.val;
+                    extra_len = extra_len + mn.len;
+                    let after_m = substr(after_dian, mn.len);
+                    if len(after_m) >= len("分") and substr(after_m, 0, len("分")) == "分" {
+                        extra_len = extra_len + len("分");
+                    }
+                }
+            }
+            if (contains(t, "下午") or contains(t, "晚上") or contains(t, "傍晚")) and h >= 1 and h <= 11 {
+                h = h + 12;
+            }
+            if h >= 0 and h <= 23 {
+                let raw_span = substr(t, left_num.start, (dian - left_num.start) + extra_len);
+                return {"time": _pad2(h) + ":" + _pad2(m), "span": raw_span};
+            }
+        }
+    }
+    return nil;
+}
+
+// 综合解析中文自然语言日程指令
+// 支持示例:
+//   - "提醒我每月28号 计算个人账目"  -> monthly, day_rule="28", time="09:00", title="计算个人账目"
+//   - "提醒我每周一 10点 开例会"     -> weekly,  day_rule="1",  time="10:00", title="开例会"
+//   - "每天晚上8点半提醒我吃药"       -> daily,   day_rule="",   time="20:30", title="吃药"
+//   - "明天上午9点 体检"             -> once,    day_rule="YYYY-MM-DD", time="09:00", title="体检"
+fn parse_cn_schedule_intent(question) {
+    let q = trim(replace(str(question), "：", ":"));
+    let repeat = "once";
+    let day_rule = "";
+    let matched_rule = false;
+    let work = q;
+
+    // 1. 识别“每月N号/日”或“每个月N号/日”
+    let m_key = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
+    if len(m_key) > 0 {
+        let idx = find(work, m_key);
+        let after = trim(substr(work, idx + len(m_key)));
+        let d_info = _read_leading_int(after);
+        if d_info != nil and d_info.val >= 1 and d_info.val <= 31 {
+            repeat = "monthly";
+            day_rule = str(d_info.val);
+            matched_rule = true;
+            let num_str = str(d_info.val);
+            work = replace(work, m_key + num_str + "号", " ");
+            work = replace(work, m_key + num_str + "日", " ");
+            work = replace(work, m_key + " " + num_str + "号", " ");
+            work = replace(work, m_key + " " + num_str + "日", " ");
+            work = replace(work, m_key + num_str, " ");
+        }
+    }
+
+    // 2. 识别“每周一..日 / 每星期一..日”
+    if not matched_rule {
+        let w_key = contains(work, "每星期") ? "每星期" : (contains(work, "每周") ? "每周" : "");
+        if len(w_key) > 0 {
+            let wmap = [["一", "1"], ["二", "2"], ["三", "3"], ["四", "4"], ["五", "5"], ["六", "6"], ["日", "7"], ["天", "7"]];
+            for let i = 0; i < len(wmap); i = i + 1 {
+                let pat = w_key + wmap[i][0];
+                if contains(work, pat) {
+                    repeat = "weekly";
+                    day_rule = wmap[i][1];
+                    matched_rule = true;
+                    work = replace(work, pat, " ");
+                    break;
+                }
+            }
+        }
+    }
+
+    // 3. 识别“每天 / 每日”
+    if not matched_rule and (contains(work, "每天") or contains(work, "每日")) {
+        repeat = "daily";
+        matched_rule = true;
+        work = replace(replace(work, "每天", " "), "每日", " ");
+    }
+
+    // 4. 识别“明天”
+    if not matched_rule and contains(work, "明天") {
+        let tmr = localtime(time() + 86400);
+        repeat = "once";
+        day_rule = str(tmr.year) + "-" + _pad2(tmr.month) + "-" + _pad2(tmr.day);
+        matched_rule = true;
+        work = replace(work, "明天", " ");
+    }
+
+    // 5. 提取具体时刻 (若已识别日期/周期但未写几点, 自动默认 09:00)
+    let tm_info = extract_cn_time(work);
+    let time_str = nil;
+    if tm_info != nil {
+        time_str = tm_info.time;
+        work = replace(work, tm_info.span, " ");
+    } else if matched_rule {
+        time_str = "09:00";
+    }
+
+    // 如果既没有时间也没有日期周期规则, 说明不是创建日程意图
+    if time_str == nil { return nil; }
+
+    // 6. 清洗前缀与修饰词, 提取干净的待办标题
+    let stop_words = [
+        "请帮我", "帮我", "提醒我", "记一下", "记录一下", "添加日程", "新建日程", "创建日程",
+        "添加待办", "新建待办", "创建待办", "定个闹钟", "设个闹钟", "设置提醒", "提醒",
+        "早上", "上午", "中午", "下午", "傍晚", "晚上", "凌晨", "在", "去", "，", ","
+    ];
+    for let i = 0; i < len(stop_words); i = i + 1 {
+        work = replace(work, stop_words[i], " ");
+    }
+    let clean_title = trim(work);
+    if len(clean_title) == 0 { clean_title = "待办提醒"; }
+
+    return {
+        "type": "ADD_SCHEDULE",
+        "time": time_str,
+        "title": clean_title,
+        "repeat": repeat,
+        "day_rule": day_rule
+    };
+}
+
+fn _format_rule_cn(repeat, day_rule) {
+    if repeat == "daily" { return "每天"; }
+    if repeat == "monthly" { return "每月" + str(day_rule) + "号"; }
+    if repeat == "weekly" {
+        let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
+        return "每" + (wn[str(day_rule)] != nil ? wn[str(day_rule)] : "周");
+    }
+    return len(str(day_rule)) > 0 ? (str(day_rule) + " ") : "单次 ";
 }
 
 // 本地离线智能管家兜底引擎 (无 API Key 时自动接管, 演示自然语言感知与日程联动)
@@ -95,25 +282,16 @@ fn offline_smart_reply(question, live_context) {
     let q = trim(question);
     let actions = [];
 
-    // 1. 识别“提醒我 HH:MM 做某事”
-    if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") {
-        let tm = extract_hhmm(q);
-        if tm != nil {
-            let title = replace(q, "：", ":");
-            let p = find(title, tm);
-            if p >= 0 {
-                title = trim(substr(title, p + len(tm)));
-            }
-            title = replace(title, "提醒我", "");
-            title = replace(title, "帮我", "");
-            title = trim(title);
-            if len(title) == 0 { title = "语音/文字待办提醒"; }
-            let rep = contains(q, "每天") ? "daily" : "once";
-            actions.push({"type": "ADD_SCHEDULE", "time": tm, "title": title, "repeat": rep});
+    // 1. 识别日程/提醒/待办/闹钟意图 (支持每月/每周/每天/明天/中文时刻)
+    if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每周") {
+        let intent = parse_cn_schedule_intent(q);
+        if intent != nil {
+            actions.push(intent);
+            let rule_cn = _format_rule_cn(intent.repeat, intent.day_rule);
             return {
                 "ok": true,
                 "mode": "offline",
-                "reply": "好的，已为您创建" + (rep == "daily" ? "每日" : "单次") + "提醒：" + tm + "「" + title + "」。到点我会通过蜂鸣器和看板提醒您！",
+                "reply": "好的，已为您创建待办提醒：" + rule_cn + " " + intent.time + "「" + intent.title + "」。到点我会通过蜂鸣器和看板提醒您！",
                 "actions": actions
             };
         }
@@ -134,7 +312,7 @@ fn offline_smart_reply(question, live_context) {
         return {
             "ok": true,
             "mode": "offline",
-            "reply": "当前设备北京时间：" + datetime() + "。您可以对我说「提醒我 20:30 吃药」直接创建提醒。",
+            "reply": "当前设备北京时间：" + datetime() + "。您可以对我说「提醒我每月28号 计算个人账目」或「每天20:00喝水」直接创建提醒。",
             "actions": actions
         };
     }
@@ -142,7 +320,7 @@ fn offline_smart_reply(question, live_context) {
     return {
         "ok": true,
         "mode": "offline",
-        "reply": "您好！我是 ESP32-S3 智能桌面管家（当前处于离线演示模式）。\n我可以帮您：① 播报室内温湿度（问“家里温度怎么样”）；② 创建日程提醒（说“提醒我 20:00 喝水”）。\n如需全功能智能问答，请在「管家设置」中填入大模型 API Key。",
+        "reply": "您好！我是 ESP32-S3 智能桌面管家（当前处于离线演示模式）。\n我可以帮您：① 播报室内温湿度（问“家里温度怎么样”）；② 创建各类日程提醒（如“提醒我每月28号 计算个人账目”、“每周一10点开会”、“晚上8点半吃药”）。\n如需全功能智能问答，请在「管家设置」中填入大模型 API Key。",
         "actions": actions
     };
 }
@@ -152,8 +330,10 @@ fn create_llm(cfg) {
     if cfg == nil { cfg = {}; }
 
     let default_sys = "你是驻留在用户家中的 ESP32-S3 智能家居桌面管家（L-Butler），回答简洁温暖、贴近生活，控制在 180 字以内。" +
-                      "如果用户要求创建日程/闹钟/提醒，请先自然回复，并在回复末尾附加标准动作标签：" +
-                      "[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|once或daily]，时间必须是 24 小时制 HH:MM。";
+                      "如果用户要求创建日程/待办/闹钟/提醒，请先友好确认，并在回复末尾附加标准动作标签：" +
+                      "[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|repeat|day_rule]。" +
+                      "规则：HH:MM 为 24 小时制(未提具体几点默认 09:00)；repeat 只能是 once/daily/weekly/monthly；" +
+                      "monthly 时 day_rule 填几号(如 28)，weekly 时填 1~7(1=周一,7=周日)，once 可填 YYYY-MM-DD 或留空，daily 留空。";
 
     let client = {
         "api_url": cfg.api_url != nil ? cfg.api_url : LLM_PRESETS.deepseek.api_url,
@@ -260,7 +440,6 @@ fn create_llm(cfg) {
             self.history.push({"role": "assistant", "content": reply_text});
             let max_msgs = self.max_history * 2;
             while len(self.history) > max_msgs {
-                // 丢弃最早的一轮对话 (2 条)
                 let trimmed = [];
                 for let k = 2; k < len(self.history); k = k + 1 {
                     trimmed.push(self.history[k]);
@@ -268,8 +447,13 @@ fn create_llm(cfg) {
                 self.history = trimmed;
             }
 
-            // 解析动作指令并清理回复中的原始标签
+            // 解析动作指令 (若在线大模型漏附标签但用户确实说了提醒语句, 本地意图兜底补全)
             let actions = parse_butler_actions(reply_text);
+            if len(actions) == 0 and (contains(q, "提醒") or contains(q, "待办") or contains(q, "闹钟")) {
+                let fallback_act = parse_cn_schedule_intent(q);
+                if fallback_act != nil { actions.push(fallback_act); }
+            }
+
             let clean_reply = reply_text;
             let tag_pos = find(clean_reply, "[ACTION:");
             if tag_pos >= 0 {
@@ -293,6 +477,7 @@ fn create_llm(cfg) {
 // 导出模块接口
 let presets = LLM_PRESETS;
 let parse_actions = parse_butler_actions;
+let parse_schedule = parse_cn_schedule_intent;
 let create = create_llm;
 let new = create_llm;
 let LLM = create_llm;
