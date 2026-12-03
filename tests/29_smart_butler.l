@@ -35,22 +35,42 @@ assert(len(sc.list()) == 0, "初始空文件日程数量应为 0");
 let it1 = sc.add("08:30", "晨间温湿度播报", "daily", "");
 let it2 = sc.add("20:15", "提醒吃药与喝水", "once", "");
 let it3 = sc.add("09:00", "计算个人账目", "monthly", "28");
+let it4 = sc.add("09:00", "整理月度总结", "monthly", "L4");
+let it5 = sc.add("10:00", "部门例会", "monthly", "1W1");
+let it6 = sc.add("08:30", "工作日打卡", "workday", "");
 assert(it1.id == 1 and it1.time == "08:30", "日程 1 应规范化时间与 ID");
 assert(it2.id == 2 and it2.repeat == "once", "日程 2 应为单次模式");
 assert(it3.repeat == "monthly" and it3.day_rule == "28", "日程 3 应为每月 28 号重复");
+assert(it4.repeat == "monthly" and it4.day_rule == "L4", "日程 4 应为每月最后一个周四");
+assert(it5.repeat == "monthly" and it5.day_rule == "1W1", "日程 5 应为每月第一个周一");
+assert(it6.repeat == "workday", "日程 6 应为每个工作日");
 
 // 重新实例化以验证从 /flash 持久化恢复
 let sc2 = Scheduler.create(test_path);
-assert(len(sc2.list()) == 3, "重新加载后应恢复 3 条持久化日程");
+assert(len(sc2.list()) == 6, "重新加载后应恢复 6 条持久化日程");
 assert(contains(sc2.summary_text(), "每月28号 09:00"), "摘要应包含每月28号规则");
+assert(contains(sc2.summary_text(), "每月最后一个周四 09:00"), "摘要应包含每月最后一个周四规则");
+assert(contains(sc2.summary_text(), "每月第1个周一 10:00"), "摘要应包含每月第1个周一规则");
 
-// 模拟每月日程: 27号 09:00 不应触发, 28号 09:00 必须准确触发且保持开启
-let ts_27 = make_time(2026, 12, 27, 9, 0, 0);
-assert(len(sc2.tick(nil, ts_27)) == 0, "27号不应触发每月28号日程");
-let ts_28 = make_time(2026, 12, 28, 9, 0, 0);
-let fired_m = sc2.tick(nil, ts_28);
+// 模拟每月28号: 27号不触发, 28号触发
+assert(len(sc2.tick(nil, make_time(2026, 12, 27, 9, 0, 0))) == 0, "27号不应触发每月28号日程");
+let fired_m = sc2.tick(nil, make_time(2026, 12, 28, 9, 0, 0));
 assert(len(fired_m) == 1 and fired_m[0].title == "计算个人账目", "28号09:00应准确触发每月日程");
 assert(sc2.list()[2].enabled == true, "每月重复日程触发后应保持开启");
+
+// 精确日历验证 "每月最后一个周四 (L4)":
+// 2026年12月24日是周四, 但31日也是周四 -> 24日绝不能触发, 31日必须触发!
+assert(len(sc2.tick(nil, make_time(2026, 12, 24, 9, 0, 0))) == 0, "2026-12-24 不是最后一个周四, 不应触发");
+let fired_l4 = sc2.tick(nil, make_time(2026, 12, 31, 9, 0, 0));
+assert(len(fired_l4) == 1 and fired_l4[0].title == "整理月度总结", "2026-12-31 是12月最后一个周四, 必须触发");
+// 2026年11月共30天, 11月26日是最后一个周四 -> 必须触发!
+let fired_l4_nov = sc2.tick(nil, make_time(2026, 11, 26, 9, 0, 0));
+assert(len(fired_l4_nov) == 1 and fired_l4_nov[0].title == "整理月度总结", "2026-11-26 是11月最后一个周四, 必须触发");
+
+// 验证 "每月第一个周一 (1W1)": 2026-12-07 是12月第1个周一 -> 必须触发; 2026-12-14 是第2个周一 -> 不触发
+let fired_1w1 = sc2.tick(nil, make_time(2026, 12, 7, 10, 0, 0));
+assert(len(fired_1w1) == 1 and fired_1w1[0].title == "部门例会", "2026-12-07 应触发每月第1个周一");
+assert(len(sc2.tick(nil, make_time(2026, 12, 14, 10, 0, 0))) == 0, "2026-12-14 是第2个周一, 不应触发");
 
 // 模拟到点触发: 2026-12-03 20:15:00
 let ts_fire = make_time(2026, 12, 3, 20, 15, 0);
@@ -67,18 +87,19 @@ let fired2 = sc2.tick(fn(item) {
 assert(len(fired2) == 0, "同一分钟不应重复触发");
 assert(sc2.list()[1].enabled == false, "单次提醒触发后应自动置为关闭");
 
-// 模拟每日提醒到点触发: 08:30 触发后应保持 enabled=true
-let ts_daily = make_time(2026, 12, 4, 8, 30, 0);
-let fired_d = sc2.tick(nil, ts_daily);
-assert(len(fired_d) == 1 and sc2.list()[0].enabled == true, "每日提醒触发后应保持开启");
+// 模拟每日 + 工作日提醒到点触发: 2026-12-04 (周五) 08:30 -> 两条均触发; 2026-12-05 (周六) 08:30 -> 仅每日触发
+let fired_fri = sc2.tick(nil, make_time(2026, 12, 4, 8, 30, 0));
+assert(len(fired_fri) == 2, "周五08:30应同时触发每日+工作日共2条提醒");
+let fired_sat = sc2.tick(nil, make_time(2026, 12, 5, 8, 30, 0));
+assert(len(fired_sat) == 1 and fired_sat[0].title == "晨间温湿度播报", "周六08:30仅应触发每日提醒, 不触发工作日提醒");
 
 // 测试 toggle 与 remove
 sc2.toggle(it1.id);
 assert(sc2.list()[0].enabled == false, "toggle 后应切换为暂停");
 assert(sc2.remove(it2.id) == true, "删除日程 2 应成功");
-assert(len(sc2.list()) == 2, "删除后剩余 2 条日程");
+assert(len(sc2.list()) == 5, "删除后剩余 5 条日程");
 FS.remove(test_path);
-print("Scheduler 日程持久化、每月/每日/单次触发与防重入校验通过");
+print("Scheduler 日程持久化、复杂周期(每月最后周四/第N周几/工作日)与防重入校验通过");
 
 print("--- 3. LLM 智能问答驱动与自然语言日程动作解析验证 ---");
 assert(LLM.presets.deepseek.model == "deepseek-chat", "应内置 DeepSeek 预设");
@@ -114,10 +135,31 @@ assert(r_weekly.ok == true and len(r_weekly.actions) == 1, "每周一10点应解
 assert(r_weekly.actions[0].repeat == "weekly" and r_weekly.actions[0].day_rule == "1", "应为每周一");
 assert(r_weekly.actions[0].time == "10:00", "10点应解析为 10:00");
 
+// 核心用例: "提醒我每个月最后一个周四 整理月度总结"
+let r_l4 = ai.ask("提醒我每个月最后一个周四 整理月度总结");
+assert(r_l4.ok == true and len(r_l4.actions) == 1, "每个月最后一个周四应解析出待办");
+assert(r_l4.actions[0].repeat == "monthly" and r_l4.actions[0].day_rule == "L4", "应解析为 monthly + L4");
+assert(r_l4.actions[0].time == "09:00" and r_l4.actions[0].title == "整理月度总结", "默认 09:00 且标题准确");
+
+// 用例: "每月最后一天 18点 备份数据"
+let r_end = ai.ask("每月最后一天 18点 备份数据");
+assert(r_end.ok == true and len(r_end.actions) == 1, "每月最后一天应解析出待办");
+assert(r_end.actions[0].repeat == "monthly" and r_end.actions[0].day_rule == "L" and r_end.actions[0].time == "18:00", "应解析为 monthly + L + 18:00");
+
+// 用例: "每个月第一个周一 10点 部门例会"
+let r_nth = ai.ask("每个月第一个周一 10点 部门例会");
+assert(r_nth.ok == true and len(r_nth.actions) == 1, "每月第一个周一应解析出待办");
+assert(r_nth.actions[0].repeat == "monthly" and r_nth.actions[0].day_rule == "1W1" and r_nth.actions[0].time == "10:00", "应解析为 1W1 + 10:00");
+
+// 用例: "每个工作日 早上8点半 打卡"
+let r_wd = ai.ask("每个工作日 早上8点半 打卡");
+assert(r_wd.ok == true and len(r_wd.actions) == 1, "每个工作日应解析出待办");
+assert(r_wd.actions[0].repeat == "workday" and r_wd.actions[0].time == "08:30", "应解析为 workday + 08:30");
+
 // 用例: "每天晚上8点半提醒我吃药"
 let r_daily = ai.ask("每天晚上8点半提醒我吃药");
 assert(r_daily.ok == true and len(r_daily.actions) == 1, "晚上8点半应解析出待办");
 assert(r_daily.actions[0].repeat == "daily" and r_daily.actions[0].time == "20:30", "晚上8点半应解析为 20:30");
-print("LLM 离线应答、上下文注入与每月/每周/中文时刻自然语言日程解析通过");
+print("LLM 离线应答、上下文注入与复杂周期自然语言日程解析通过");
 
 print("=== Phase 2 智能桌面管家组件测试全部通过 ===");

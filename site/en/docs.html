@@ -79,9 +79,10 @@
       <p class="eyebrow"><b>02</b> Practical Ecosystem</p>
       <h2>Sensor Drivers &amp; IoT Practice</h2>
       <div class="linklist mt-24">
-        <a href="https://github.com/yongyaoli/lang/tree/main/examples/drivers" target="_blank" rel="noopener"><b>Open-Source Driver Library (SSD1306 / AHT20 / WS2812)</b><span>examples/drivers/ ↗</span></a>
-        <a href="https://github.com/yongyaoli/lang/blob/main/examples/http_server.l" target="_blank" rel="noopener"><b>Lightweight Embedded Web Server (TcpServer)</b><span>examples/http_server.l ↗</span></a>
-        <a href="https://github.com/yongyaoli/lang/blob/main/tests/22_tcp_server_and_ble.l" target="_blank" rel="noopener"><b>Bluetooth Low Energy (BLE) Advertising &amp; Streaming</b><span>tests/22_tcp_server_and_ble.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/smart_butler.l" target="_blank" rel="noopener"><b>L-Butler Smart Home Desktop Assistant (Env / Schedules / LLM Q&amp;A)</b><span>examples/smart_butler.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/web_ota_server.l" target="_blank" rel="noopener"><b>Web OTA Monitoring Dashboard &amp; Live Web REPL</b><span>examples/web_ota_server.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/board_diag.l" target="_blank" rel="noopener"><b>ESP32-S3 / ESP32 Full Hardware Diagnostics &amp; I2C Scanner</b><span>examples/board_diag.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/tree/main/examples/drivers" target="_blank" rel="noopener"><b>Open-Source Driver Library (AHT20 / OLED / TFT / HC-SR04 / Servo / Buzzer / LLM / Scheduler)</b><span>examples/drivers/ ↗</span></a>
         <a href="https://github.com/yongyaoli/lang/blob/main/docs/vscode_ext_publish.md" target="_blank" rel="noopener"><b>VS Code Extension Marketplace Publishing Guide</b><span>docs/vscode_ext_publish.md ↗</span></a>
       </div>
     </div>
@@ -131,11 +132,11 @@
         </div>
 
         <div>
-          <h3 class="sub">Regression tests</h3>
-          <p class="prose">Every <code>.l</code> in <code>tests/</code> has a matching <code>.out</code> with expected output, covering syntax, closures, collections, GC, bytecode, hardware objects and networking.</p>
+          <h3 class="sub">Regression tests (29/29 PASS)</h3>
+          <p class="prose">Every <code>.l</code> in <code>tests/</code> has a matching <code>.out</code> with expected output, covering syntax, closures, GC, bytecode VM, hardware objects, MQTT, VFS, OTA and smart butler components.</p>
           <div class="term mt-16">
             <div class="bar"><span class="bar-t">PowerShell</span><button class="copy" type="button" data-copied="Copied">Copy</button></div>
-            <pre><code class="hl">powershell -ExecutionPolicy Bypass -File .\run_tests.ps1</code></pre>
+            <pre><code class="hl">.\l.exe tests/runner.l</code></pre>
           </div>
 
           <h3 class="sub mt-32">Editor support</h3>
@@ -179,7 +180,7 @@
       <a href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">GitHub</a>
       <a href="../docs.html" hreflang="zh-CN" lang="zh-CN">中文</a>
     </nav>
-    <p class="ft-c"><span data-version class="mono">v0.2.1</span> (<span data-full-version class="mono">v0.1.14.20261127</span>) · Updated <span data-update-date class="mono">2026-11-27</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
+    <p class="ft-c"><span data-version class="mono">v0.2.2</span> (<span data-full-version class="mono">v0.1.14.20261203</span>) · Updated <span data-update-date class="mono">2026-12-03</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
   </div>
 </footer>
 

@@ -60,7 +60,7 @@
       <p class="lede">L (<code>lang</code>) is a tiny scripting language implemented from scratch in pure C99 — no third-party dependencies at all. The same <code>.l</code> file drives GPIO, PWM, ADC, I2C, SPI and UART on an ESP32, or runs offline on Windows, Linux and macOS.</p>
 
       <div class="btn-row">
-        <a class="btn btn-p" href="https://github.com/yongyaoli/lang/releases/latest">Download <span data-version>v0.1.9</span><svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M8.8 3.2H4.6M8.8 3.2v4.2"/></svg></a>
+        <a class="btn btn-p" href="https://github.com/yongyaoli/lang/releases/latest">Download <span data-version>v0.2.2</span><svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M8.8 3.2H4.6M8.8 3.2v4.2"/></svg></a>
         <a class="btn btn-g" href="install.html">Install guide</a>
         <a class="btn btn-g" href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">Source</a>
       </div>
@@ -190,8 +190,8 @@ ESP32-S3
           <div class="feature">
             <span class="f-num">03</span>
             <div>
-              <h3>Scripts in raw flash, no filesystem</h3>
-              <p>A dedicated <code>l_script</code> partition with a 16-byte header and IEEE 802.3 CRC32, executed in place through <code>esp_partition_mmap</code> — zero SRAM copy, auto-start on boot.</p>
+              <h3>Raw-flash boot + 1 MB persistent storage</h3>
+              <p>Execute scripts in place from <code>l_script</code> with IEEE 802.3 CRC32 verification, paired with a built-in 1 MB SPIFFS <code>/flash</code> partition (<code>FS</code>/<code>File</code> API) for configs, schedules and logs, plus a 160 KB static heap on ESP32-S3.</p>
             </div>
           </div>
           <div class="feature">
@@ -218,8 +218,15 @@ ESP32-S3
           <div class="feature">
             <span class="f-num">07</span>
             <div>
-              <h3>Web Server, BLE &amp; Sensor Driver Ecosystem</h3>
-              <p>Built-in <code>TcpServer</code> and <code>BLE</code> stacks to easily build web consoles and phone wireless controllers; pure L language driver library for SSD1306 OLED, AHT20, and WS2812 addressable RGB LEDs.</p>
+              <h3>Full IoT stack, HTTPS LLM APIs &amp; 9 hardware drivers</h3>
+              <p>Built-in <code>MQTT 3.1.1</code>, <code>BLE</code>, <code>TcpServer</code>, Web OTA Dashboard, and <code>HTTPS</code> with CA cert bundle, custom headers and chunked streaming. Pure L drivers cover OLED/TFT displays with Chinese fonts, AHT20, HC-SR04, Servo, WS2812 and Buzzer.</p>
+            </div>
+          </div>
+          <div class="feature">
+            <span class="f-num">08</span>
+            <div>
+              <h3>L-Butler Smart Home &amp; AI Desktop Assistant</h3>
+              <p>Ready-to-run <code>smart_butler.l</code> combines live temperature/humidity trends, complex recurring schedules (e.g. "last Thursday of every month", workdays) and OpenAI-compatible LLM Q&amp;A (DeepSeek / Qwen / GLM / Ollama) in one responsive web hub.</p>
             </div>
           </div>
         </div>
@@ -374,7 +381,7 @@ UART(1, 115200, 17, 16).write("hello\n");</code></pre>
       <a href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">GitHub</a>
       <a href="../index.html" hreflang="zh-CN" lang="zh-CN">中文</a>
     </nav>
-    <p class="ft-c"><span data-version class="mono">v0.2.1</span> (<span data-full-version class="mono">v0.1.14.20261127</span>) · Updated <span data-update-date class="mono">2026-11-27</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
+    <p class="ft-c"><span data-version class="mono">v0.2.2</span> (<span data-full-version class="mono">v0.1.14.20261203</span>) · Updated <span data-update-date class="mono">2026-12-03</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
   </div>
 </footer>
 

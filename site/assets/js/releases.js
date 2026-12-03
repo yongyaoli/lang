@@ -6,10 +6,10 @@
    产物由 .github/workflows/release-pc.yml 与 esp32-firmware.yml 共同生成
    ============================================================ */
 window.L_RELEASES = {
-  version: "v0.2.1",
-  full_version: "v0.1.14.20261127",
-  build_date: "2026-11-27",
-  released: "2026-11-27",
+  version: "v0.2.2",
+  full_version: "v0.1.14.20261203",
+  build_date: "2026-12-03",
+  released: "2026-12-03",
   repo: "https://github.com/yongyaoli/lang",
   assets: {
     winSetup: { file: "lang-setup-windows-x86_64.exe", published: true, note: "Windows 10/11 · x64 · 自动写入 PATH · 内置 VS Code/CodeBuddy 扩展与 .l 文件关联" },

@@ -168,42 +168,125 @@ fn extract_cn_time(text) {
 }
 
 // 综合解析中文自然语言日程指令
-// 支持示例:
-//   - "提醒我每月28号 计算个人账目"  -> monthly, day_rule="28", time="09:00", title="计算个人账目"
-//   - "提醒我每周一 10点 开例会"     -> weekly,  day_rule="1",  time="10:00", title="开例会"
-//   - "每天晚上8点半提醒我吃药"       -> daily,   day_rule="",   time="20:30", title="吃药"
-//   - "明天上午9点 体检"             -> once,    day_rule="YYYY-MM-DD", time="09:00", title="体检"
+// 支持复杂周期示例:
+//   - "提醒我每个月最后一个周四 汇总报销" -> monthly, day_rule="L4",  time="09:00", title="汇总报销"
+//   - "每月最后一天 18点 备份数据"        -> monthly, day_rule="L",   time="18:00", title="备份数据"
+//   - "每月第一个周一 10点 部门例会"      -> monthly, day_rule="1W1", time="10:00", title="部门例会"
+//   - "每个工作日 早上8点半 打卡"         -> workday, day_rule="",    time="08:30", title="打卡"
+//   - "每周末 10点 大扫除"               -> weekend, day_rule="",    time="10:00", title="大扫除"
+//   - "提醒我每月28号 计算个人账目"       -> monthly, day_rule="28",  time="09:00", title="计算个人账目"
+//   - "每天晚上8点半提醒我吃药"           -> daily,   day_rule="",    time="20:30", title="吃药"
 fn parse_cn_schedule_intent(question) {
     let q = trim(replace(str(question), "：", ":"));
     let repeat = "once";
     let day_rule = "";
     let matched_rule = false;
     let work = q;
+    let wmap = [["一", "1"], ["二", "2"], ["三", "3"], ["四", "4"], ["五", "5"], ["六", "6"], ["日", "7"], ["天", "7"]];
+    let m_prefixes = ["每个月", "每月"];
+    let w_prefixes = ["星期", "礼拜", "周"];
 
-    // 1. 识别“每月N号/日”或“每个月N号/日”
-    let m_key = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
-    if len(m_key) > 0 {
-        let idx = find(work, m_key);
-        let after = trim(substr(work, idx + len(m_key)));
-        let d_info = _read_leading_int(after);
-        if d_info != nil and d_info.val >= 1 and d_info.val <= 31 {
-            repeat = "monthly";
-            day_rule = str(d_info.val);
-            matched_rule = true;
-            let num_str = str(d_info.val);
-            work = replace(work, m_key + num_str + "号", " ");
-            work = replace(work, m_key + num_str + "日", " ");
-            work = replace(work, m_key + " " + num_str + "号", " ");
-            work = replace(work, m_key + " " + num_str + "日", " ");
-            work = replace(work, m_key + num_str, " ");
+    // 1. 最高优先级: “每个月最后一个周四 / 每月最后一周四 / 每月末周四” -> monthly + L4
+    for let mi = 0; mi < len(m_prefixes) and not matched_rule; mi = mi + 1 {
+        let mp = m_prefixes[mi];
+        if contains(work, mp) {
+            let last_keys = ["最后一个", "最后的", "最后", "月末", "月底"];
+            for let li = 0; li < len(last_keys) and not matched_rule; li = li + 1 {
+                let lk = last_keys[li];
+                for let wi = 0; wi < len(w_prefixes) and not matched_rule; wi = wi + 1 {
+                    let wp = w_prefixes[wi];
+                    for let di = 0; di < len(wmap); di = di + 1 {
+                        let pat = mp + lk + wp + wmap[di][0];
+                        if contains(work, pat) {
+                            repeat = "monthly";
+                            day_rule = "L" + wmap[di][1];
+                            matched_rule = true;
+                            work = replace(work, pat, " ");
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 
-    // 2. 识别“每周一..日 / 每星期一..日”
+    // 2. “每月最后一天 / 每个月最后一天 / 每月底 / 每月末” -> monthly + L
     if not matched_rule {
-        let w_key = contains(work, "每星期") ? "每星期" : (contains(work, "每周") ? "每周" : "");
+        let end_pats = ["每个月最后一天", "每月最后一天", "每个月底", "每月底", "每个月末", "每月末"];
+        for let i = 0; i < len(end_pats); i = i + 1 {
+            if contains(work, end_pats[i]) {
+                repeat = "monthly";
+                day_rule = "L";
+                matched_rule = true;
+                work = replace(work, end_pats[i], " ");
+                break;
+            }
+        }
+    }
+
+    // 3. “每月第N个周X / 每个月第N个星期X” (N=1..5 或 一..五) -> monthly + NWX (如 1W1, 3W5)
+    if not matched_rule {
+        let nth_map = [["一", "1"], ["二", "2"], ["三", "3"], ["四", "4"], ["五", "5"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]];
+        for let mi = 0; mi < len(m_prefixes) and not matched_rule; mi = mi + 1 {
+            let mp = m_prefixes[mi];
+            if contains(work, mp + "第") {
+                for let ni = 0; ni < len(nth_map) and not matched_rule; ni = ni + 1 {
+                    let nk = nth_map[ni][0];
+                    let nv = nth_map[ni][1];
+                    for let wi = 0; wi < len(w_prefixes) and not matched_rule; wi = wi + 1 {
+                        let wp = w_prefixes[wi];
+                        for let di = 0; di < len(wmap); di = di + 1 {
+                            let pat1 = mp + "第" + nk + "个" + wp + wmap[di][0];
+                            let pat2 = mp + "第" + nk + wp + wmap[di][0];
+                            if contains(work, pat1) {
+                                repeat = "monthly"; day_rule = nv + "W" + wmap[di][1]; matched_rule = true;
+                                work = replace(work, pat1, " "); break;
+                            } else if contains(work, pat2) {
+                                repeat = "monthly"; day_rule = nv + "W" + wmap[di][1]; matched_rule = true;
+                                work = replace(work, pat2, " "); break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. 识别“每月N号/日”或“每个月N号/日”
+    if not matched_rule {
+        let m_key = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
+        if len(m_key) > 0 {
+            let idx = find(work, m_key);
+            let after = trim(substr(work, idx + len(m_key)));
+            let d_info = _read_leading_int(after);
+            if d_info != nil and d_info.val >= 1 and d_info.val <= 31 {
+                repeat = "monthly";
+                day_rule = str(d_info.val);
+                matched_rule = true;
+                let num_str = str(d_info.val);
+                work = replace(work, m_key + num_str + "号", " ");
+                work = replace(work, m_key + num_str + "日", " ");
+                work = replace(work, m_key + " " + num_str + "号", " ");
+                work = replace(work, m_key + " " + num_str + "日", " ");
+                work = replace(work, m_key + num_str, " ");
+            }
+        }
+    }
+
+    // 5. 识别“每个工作日 / 工作日”与“每周末 / 每个周末”
+    if not matched_rule and (contains(work, "每个工作日") or contains(work, "工作日")) {
+        repeat = "workday"; matched_rule = true;
+        work = replace(replace(work, "每个工作日", " "), "工作日", " ");
+    }
+    if not matched_rule and (contains(work, "每个周末") or contains(work, "每周末")) {
+        repeat = "weekend"; matched_rule = true;
+        work = replace(replace(work, "每个周末", " "), "每周末", " ");
+    }
+
+    // 6. 识别“每周一..日 / 每星期一..日”
+    if not matched_rule {
+        let w_key = contains(work, "每星期") ? "每星期" : (contains(work, "每礼拜") ? "每礼拜" : (contains(work, "每周") ? "每周" : ""));
         if len(w_key) > 0 {
-            let wmap = [["一", "1"], ["二", "2"], ["三", "3"], ["四", "4"], ["五", "5"], ["六", "6"], ["日", "7"], ["天", "7"]];
             for let i = 0; i < len(wmap); i = i + 1 {
                 let pat = w_key + wmap[i][0];
                 if contains(work, pat) {
@@ -217,14 +300,14 @@ fn parse_cn_schedule_intent(question) {
         }
     }
 
-    // 3. 识别“每天 / 每日”
+    // 7. 识别“每天 / 每日”
     if not matched_rule and (contains(work, "每天") or contains(work, "每日")) {
         repeat = "daily";
         matched_rule = true;
         work = replace(replace(work, "每天", " "), "每日", " ");
     }
 
-    // 4. 识别“明天”
+    // 8. 识别“明天”
     if not matched_rule and contains(work, "明天") {
         let tmr = localtime(time() + 86400);
         repeat = "once";
@@ -233,7 +316,7 @@ fn parse_cn_schedule_intent(question) {
         work = replace(work, "明天", " ");
     }
 
-    // 5. 提取具体时刻 (若已识别日期/周期但未写几点, 自动默认 09:00)
+    // 9. 提取具体时刻 (若已识别日期/周期但未写几点, 自动默认 09:00)
     let tm_info = extract_cn_time(work);
     let time_str = nil;
     if tm_info != nil {
@@ -246,7 +329,7 @@ fn parse_cn_schedule_intent(question) {
     // 如果既没有时间也没有日期周期规则, 说明不是创建日程意图
     if time_str == nil { return nil; }
 
-    // 6. 清洗前缀与修饰词, 提取干净的待办标题
+    // 10. 清洗前缀与修饰词, 提取干净的待办标题
     let stop_words = [
         "请帮我", "帮我", "提醒我", "记一下", "记录一下", "添加日程", "新建日程", "创建日程",
         "添加待办", "新建待办", "创建待办", "定个闹钟", "设个闹钟", "设置提醒", "提醒",
@@ -268,13 +351,27 @@ fn parse_cn_schedule_intent(question) {
 }
 
 fn _format_rule_cn(repeat, day_rule) {
+    let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
+    let dr = upper(trim(str(day_rule)));
     if repeat == "daily" { return "每天"; }
-    if repeat == "monthly" { return "每月" + str(day_rule) + "号"; }
-    if repeat == "weekly" {
-        let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
-        return "每" + (wn[str(day_rule)] != nil ? wn[str(day_rule)] : "周");
+    if repeat == "workday" { return "每个工作日"; }
+    if repeat == "weekend" { return "每周末"; }
+    if repeat == "monthly" {
+        if dr == "L" { return "每月最后一天"; }
+        if len(dr) == 2 and substr(dr, 0, 1) == "L" {
+            let w = wn[substr(dr, 1, 1)];
+            return w != nil ? ("每月最后一个" + w) : "每月最后一周";
+        }
+        if len(dr) == 3 and substr(dr, 1, 1) == "W" {
+            let w = wn[substr(dr, 2, 1)];
+            return w != nil ? ("每月第" + substr(dr, 0, 1) + "个" + w) : "每月";
+        }
+        return "每月" + dr + "号";
     }
-    return len(str(day_rule)) > 0 ? (str(day_rule) + " ") : "单次 ";
+    if repeat == "weekly" {
+        return "每" + (wn[dr] != nil ? wn[dr] : "周");
+    }
+    return len(dr) > 0 ? (dr + " ") : "单次 ";
 }
 
 // 本地离线智能管家兜底引擎 (无 API Key 时自动接管, 演示自然语言感知与日程联动)
@@ -282,8 +379,8 @@ fn offline_smart_reply(question, live_context) {
     let q = trim(question);
     let actions = [];
 
-    // 1. 识别日程/提醒/待办/闹钟意图 (支持每月/每周/每天/明天/中文时刻)
-    if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每周") {
+    // 1. 识别日程/提醒/待办/闹钟意图 (支持每月最后周四/第N周几/工作日/周末/每月N号等)
+    if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每个月") or contains(q, "每周") or contains(q, "工作日") or contains(q, "每周末") {
         let intent = parse_cn_schedule_intent(q);
         if intent != nil {
             actions.push(intent);
@@ -332,8 +429,9 @@ fn create_llm(cfg) {
     let default_sys = "你是驻留在用户家中的 ESP32-S3 智能家居桌面管家（L-Butler），回答简洁温暖、贴近生活，控制在 180 字以内。" +
                       "如果用户要求创建日程/待办/闹钟/提醒，请先友好确认，并在回复末尾附加标准动作标签：" +
                       "[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|repeat|day_rule]。" +
-                      "规则：HH:MM 为 24 小时制(未提具体几点默认 09:00)；repeat 只能是 once/daily/weekly/monthly；" +
-                      "monthly 时 day_rule 填几号(如 28)，weekly 时填 1~7(1=周一,7=周日)，once 可填 YYYY-MM-DD 或留空，daily 留空。";
+                      "规则：HH:MM 为 24 小时制(未提几点默认 09:00)；repeat 只能是 once/daily/workday/weekend/weekly/monthly；" +
+                      "monthly 的 day_rule 支持：几号(如 28)、月末最后一天(L)、每月最后一个周几(L1~L7，如 L4=每月最后一个周四)、每月第N个周几(1W1~5W7，如 1W1=每月第一个周一)；" +
+                      "weekly 填 1~7(1=周一,7=周日)；once 可填 YYYY-MM-DD 或留空；daily/workday/weekend 留空。";
 
     let client = {
         "api_url": cfg.api_url != nil ? cfg.api_url : LLM_PRESETS.deepseek.api_url,

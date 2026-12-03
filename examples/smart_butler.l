@@ -273,31 +273,86 @@ fn normalize_hhmm(time_str) {
     return pad2(hi) + ":" + pad2(mi);
 }
 
+fn days_in_month(year, month) {
+    if month == 2 {
+        let is_leap = ((year % 4 == 0) and (year % 100 != 0)) or (year % 400 == 0);
+        return is_leap ? 29 : 28;
+    }
+    if month == 4 or month == 6 or month == 9 or month == 11 { return 30; }
+    return 31;
+}
+
+fn validate_monthly_rule(raw) {
+    let dr = upper(trim(str(raw)));
+    if dr == "L" { return "L"; }
+    if len(dr) == 2 and substr(dr, 0, 1) == "L" {
+        let w = num(substr(dr, 1, 1));
+        if w != nil and floor(w) >= 1 and floor(w) <= 7 { return "L" + str(floor(w)); }
+        return nil;
+    }
+    if len(dr) == 3 and substr(dr, 1, 1) == "W" {
+        let nth = num(substr(dr, 0, 1));
+        let w = num(substr(dr, 2, 1));
+        if nth != nil and w != nil and floor(nth) >= 1 and floor(nth) <= 5 and floor(w) >= 1 and floor(w) <= 7 {
+            return str(floor(nth)) + "W" + str(floor(w));
+        }
+        return nil;
+    }
+    let d_num = num(dr);
+    if d_num != nil and floor(d_num) >= 1 and floor(d_num) <= 31 { return str(floor(d_num)); }
+    return nil;
+}
+
 fn format_repeat_label(rep, day_rule) {
-    let dr = day_rule != nil ? trim(str(day_rule)) : "";
+    let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
+    let dr = day_rule != nil ? upper(trim(str(day_rule))) : "";
     if rep == "daily" { return "每天"; }
-    if rep == "monthly" { return len(dr) > 0 ? ("每月" + dr + "号") : "每月"; }
-    if rep == "weekly" {
-        let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
-        return wn[dr] != nil ? ("每" + wn[dr]) : "每周";
+    if rep == "workday" { return "每个工作日"; }
+    if rep == "weekend" { return "每周末"; }
+    if rep == "weekly" { return wn[dr] != nil ? ("每" + wn[dr]) : "每周"; }
+    if rep == "monthly" {
+        if dr == "L" { return "每月最后一天"; }
+        if len(dr) == 2 and substr(dr, 0, 1) == "L" {
+            let w = wn[substr(dr, 1, 1)];
+            return w != nil ? ("每月最后一个" + w) : "每月最后一周";
+        }
+        if len(dr) == 3 and substr(dr, 1, 1) == "W" {
+            let w = wn[substr(dr, 2, 1)];
+            return w != nil ? ("每月第" + substr(dr, 0, 1) + "个" + w) : "每月";
+        }
+        return len(dr) > 0 ? ("每月" + dr + "号") : "每月";
     }
     return len(dr) > 0 ? (dr + " 单次") : "单次";
 }
 
 fn matches_day_rule(it, lt, cur_date) {
     let rep = it.repeat;
-    let dr = it.day_rule != nil ? trim(str(it.day_rule)) : "";
+    let dr = it.day_rule != nil ? upper(trim(str(it.day_rule))) : "";
+    let cur_wd = lt.weekday == 0 ? 7 : lt.weekday;
     if rep == "daily" { return true; }
-    if rep == "monthly" {
-        if len(dr) == 0 { return true; }
-        let td = num(dr);
-        return td != nil and floor(td) == lt.day;
-    }
+    if rep == "workday" { return cur_wd >= 1 and cur_wd <= 5; }
+    if rep == "weekend" { return cur_wd == 6 or cur_wd == 7; }
     if rep == "weekly" {
         if len(dr) == 0 { return true; }
         let tw = num(dr);
-        let cur_wd = lt.weekday == 0 ? 7 : lt.weekday;
         return tw != nil and floor(tw) == cur_wd;
+    }
+    if rep == "monthly" {
+        if len(dr) == 0 { return true; }
+        let dim = days_in_month(lt.year, lt.month);
+        if dr == "L" { return lt.day == dim; }
+        if len(dr) == 2 and substr(dr, 0, 1) == "L" {
+            let tw = num(substr(dr, 1, 1));
+            return tw != nil and cur_wd == floor(tw) and (lt.day + 7 > dim);
+        }
+        if len(dr) == 3 and substr(dr, 1, 1) == "W" {
+            let nth = num(substr(dr, 0, 1));
+            let tw = num(substr(dr, 2, 1));
+            let cur_nth = floor((lt.day - 1) / 7) + 1;
+            return nth != nil and tw != nil and cur_wd == floor(tw) and cur_nth == floor(nth);
+        }
+        let td = num(dr);
+        return td != nil and floor(td) == lt.day;
     }
     if len(dr) > 0 { return dr == cur_date; }
     return true;
@@ -338,16 +393,20 @@ fn add_schedule(time_str, title, repeat, day_rule) {
     if nt == nil { throw "时间格式无效, 需为 24 小时制 HH:MM (如 09:00 或 20:30)"; }
     let ct = trim(str(title));
     if len(ct) == 0 { throw "日程内容不能为空"; }
-    if repeat != "daily" and repeat != "weekly" and repeat != "monthly" { repeat = "once"; }
+    if repeat != "daily" and repeat != "weekly" and repeat != "monthly" and repeat != "workday" and repeat != "weekend" {
+        repeat = "once";
+    }
     let dr = day_rule != nil ? trim(str(day_rule)) : "";
     if repeat == "monthly" {
-        let d_num = num(dr);
-        if d_num == nil or floor(d_num) < 1 or floor(d_num) > 31 { throw "每月重复日期须在 1~31 之间"; }
-        dr = str(floor(d_num));
+        let vm = validate_monthly_rule(dr);
+        if vm == nil { throw "每月规则无效 (支持 1~31 / L / L1~L7 / 1W1~5W7，如 L4=每月最后一个周四)"; }
+        dr = vm;
     } else if repeat == "weekly" {
         let w_num = num(dr);
         if w_num == nil or floor(w_num) < 1 or floor(w_num) > 7 { throw "每周重复星期须在 1~7 之间"; }
         dr = str(floor(w_num));
+    } else if repeat == "workday" or repeat == "weekend" or repeat == "daily" {
+        dr = "";
     }
     let it = {
         "id": next_sched_id, "time": nt, "title": ct,
@@ -507,35 +566,98 @@ fn extract_cn_time(text) {
     return nil;
 }
 
-// 解析中文自然语言待办/日程意图 (支持 每月N号 / 每周一~日 / 每天 / 明天 / 中文时刻)
+// 解析中文自然语言待办/日程意图 (支持 每月最后一个周四 / 每月最后一天 / 每月第N个周几 / 工作日 / 周末 / 每月N号 / 每周几 / 每天 / 明天)
 fn parse_cn_schedule(question) {
     let work = trim(replace(str(question), "：", ":"));
     let repeat = "once";
     let day_rule = "";
     let matched = false;
+    let wm = [["一","1"],["二","2"],["三","3"],["四","4"],["五","5"],["六","6"],["日","7"],["天","7"]];
+    let mps = ["每个月", "每月"];
+    let wps = ["星期", "礼拜", "周"];
 
-    // 1. 每月 N 号/日
-    let mk = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
-    if len(mk) > 0 {
-        let idx = find(work, mk);
-        let di = read_leading_int(trim(substr(work, idx + len(mk))));
-        if di != nil and di.val >= 1 and di.val <= 31 {
-            repeat = "monthly";
-            day_rule = str(di.val);
-            matched = true;
-            let ns = str(di.val);
-            work = replace(work, mk + ns + "号", " ");
-            work = replace(work, mk + ns + "日", " ");
-            work = replace(work, mk + " " + ns + "号", " ");
-            work = replace(work, mk + " " + ns + "日", " ");
-            work = replace(work, mk + ns, " ");
+    // 1. 每月最后一个周X / 每个月最后一个星期X -> monthly + L1..L7
+    for let mi = 0; mi < len(mps) and not matched; mi = mi + 1 {
+        let mp = mps[mi];
+        if contains(work, mp) {
+            let lks = ["最后一个", "最后的", "最后", "月末", "月底"];
+            for let li = 0; li < len(lks) and not matched; li = li + 1 {
+                for let wi = 0; wi < len(wps) and not matched; wi = wi + 1 {
+                    for let di = 0; di < len(wm); di = di + 1 {
+                        let pat = mp + lks[li] + wps[wi] + wm[di][0];
+                        if contains(work, pat) {
+                            repeat = "monthly"; day_rule = "L" + wm[di][1]; matched = true;
+                            work = replace(work, pat, " "); break;
+                        }
+                    }
+                }
+            }
         }
     }
-    // 2. 每周一..日
+    // 2. 每月最后一天 / 每月底 -> monthly + L
     if not matched {
-        let wk = contains(work, "每星期") ? "每星期" : (contains(work, "每周") ? "每周" : "");
+        let ep = ["每个月最后一天", "每月最后一天", "每个月底", "每月底", "每个月末", "每月末"];
+        for let i = 0; i < len(ep); i = i + 1 {
+            if contains(work, ep[i]) {
+                repeat = "monthly"; day_rule = "L"; matched = true;
+                work = replace(work, ep[i], " "); break;
+            }
+        }
+    }
+    // 3. 每月第N个周X -> monthly + NWX (如 1W1, 3W5)
+    if not matched {
+        let nm = [["一","1"],["二","2"],["三","3"],["四","4"],["五","5"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]];
+        for let mi = 0; mi < len(mps) and not matched; mi = mi + 1 {
+            let mp = mps[mi];
+            if contains(work, mp + "第") {
+                for let ni = 0; ni < len(nm) and not matched; ni = ni + 1 {
+                    for let wi = 0; wi < len(wps) and not matched; wi = wi + 1 {
+                        for let di = 0; di < len(wm); di = di + 1 {
+                            let p1 = mp + "第" + nm[ni][0] + "个" + wps[wi] + wm[di][0];
+                            let p2 = mp + "第" + nm[ni][0] + wps[wi] + wm[di][0];
+                            if contains(work, p1) {
+                                repeat = "monthly"; day_rule = nm[ni][1] + "W" + wm[di][1]; matched = true;
+                                work = replace(work, p1, " "); break;
+                            } else if contains(work, p2) {
+                                repeat = "monthly"; day_rule = nm[ni][1] + "W" + wm[di][1]; matched = true;
+                                work = replace(work, p2, " "); break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // 4. 每月 N 号/日
+    if not matched {
+        let mk = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
+        if len(mk) > 0 {
+            let idx = find(work, mk);
+            let di = read_leading_int(trim(substr(work, idx + len(mk))));
+            if di != nil and di.val >= 1 and di.val <= 31 {
+                repeat = "monthly"; day_rule = str(di.val); matched = true;
+                let ns = str(di.val);
+                work = replace(work, mk + ns + "号", " ");
+                work = replace(work, mk + ns + "日", " ");
+                work = replace(work, mk + " " + ns + "号", " ");
+                work = replace(work, mk + " " + ns + "日", " ");
+                work = replace(work, mk + ns, " ");
+            }
+        }
+    }
+    // 5. 每个工作日 / 每周末
+    if not matched and (contains(work, "每个工作日") or contains(work, "工作日")) {
+        repeat = "workday"; matched = true;
+        work = replace(replace(work, "每个工作日", " "), "工作日", " ");
+    }
+    if not matched and (contains(work, "每个周末") or contains(work, "每周末")) {
+        repeat = "weekend"; matched = true;
+        work = replace(replace(work, "每个周末", " "), "每周末", " ");
+    }
+    // 6. 每周一..日
+    if not matched {
+        let wk = contains(work, "每星期") ? "每星期" : (contains(work, "每礼拜") ? "每礼拜" : (contains(work, "每周") ? "每周" : ""));
         if len(wk) > 0 {
-            let wm = [["一","1"],["二","2"],["三","3"],["四","4"],["五","5"],["六","6"],["日","7"],["天","7"]];
             for let i = 0; i < len(wm); i = i + 1 {
                 let pat = wk + wm[i][0];
                 if contains(work, pat) {
@@ -545,12 +667,12 @@ fn parse_cn_schedule(question) {
             }
         }
     }
-    // 3. 每天 / 每日
+    // 7. 每天 / 每日
     if not matched and (contains(work, "每天") or contains(work, "每日")) {
         repeat = "daily"; matched = true;
         work = replace(replace(work, "每天", " "), "每日", " ");
     }
-    // 4. 明天
+    // 8. 明天
     if not matched and contains(work, "明天") {
         let tmr = localtime(time() + 86400);
         repeat = "once";
@@ -559,7 +681,7 @@ fn parse_cn_schedule(question) {
         work = replace(work, "明天", " ");
     }
 
-    // 5. 提取时刻 (若已识别日期/周期但未写几点, 默认 09:00)
+    // 9. 提取时刻 (若已识别日期/周期但未写几点, 默认 09:00)
     let ti = extract_cn_time(work);
     let t_str = nil;
     if ti != nil {
@@ -624,7 +746,7 @@ fn ask_butler_ai(question) {
     if len(key_str) == 0 and not is_ollama {
         let created = [];
         let reply = "";
-        if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每周") {
+        if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每个月") or contains(q, "每周") or contains(q, "工作日") or contains(q, "每周末") {
             let intent = parse_cn_schedule(q);
             if intent != nil {
                 try {
@@ -652,8 +774,9 @@ fn ask_butler_ai(question) {
     let sys_prompt = "你是驻留在用户家中的 ESP32-S3 智能家居桌面管家 L-Butler，回答简洁温暖、控制在 180 字以内。" +
                      "当用户要求添加提醒/待办/闹钟/日程时，先友好确认，并在回复末尾附加动作标签：" +
                      "[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|repeat|day_rule]。" +
-                     "规则：HH:MM 为 24 小时制(未提几点默认 09:00)；repeat 为 once/daily/weekly/monthly；" +
-                     "monthly 时 day_rule 填几号(如 28)，weekly 时填 1~7(1=周一,7=周日)，once 可填 YYYY-MM-DD 或留空，daily 留空。\n\n【设备实时状态】\n" + ctx;
+                     "规则：HH:MM 为 24 小时制(未提几点默认 09:00)；repeat 为 once/daily/workday/weekend/weekly/monthly；" +
+                     "monthly 的 day_rule 支持：几号(如 28)、月末最后一天(L)、每月最后一个周几(L1~L7，如 L4=每月最后一个周四)、每月第N个周几(1W1~5W7，如 1W1=每月第一个周一)；" +
+                     "weekly 填 1~7(1=周一,7=周日)；once 可填 YYYY-MM-DD 或留空；daily/workday/weekend 留空。\n\n【设备实时状态】\n" + ctx;
 
     let msgs = [{"role": "system", "content": sys_prompt}];
     for let i = 0; i < len(chat_history); i = i + 1 { msgs.push(chat_history[i]); }
@@ -779,8 +902,8 @@ let BUTLER_HTML = "<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'
 "<div class='ctitle'><span>➕ 添加新日程提醒 (持久化保存至 /flash)</span><button class='btn btn-s' style='padding:4px 10px;font-size:12px' onclick='testBeep()'>🔔 测试提示音</button></div>" +
 "<div class='row' style='margin-bottom:14px'>" +
 "<input type='time' id='sTime' value='09:00'><input id='sTitle' style='flex:1;min-width:160px' placeholder='提醒内容，如：计算个人账目 / 吃药 / 开会'>" +
-"<select id='sRep' onchange='onRepChange()'><option value='once'>单次提醒</option><option value='daily'>每天重复</option><option value='weekly'>每周重复</option><option value='monthly'>每月重复</option></select>" +
-"<input id='sDay' style='width:95px;display:none' placeholder='几号/周几'>" +
+"<select id='sRep' onchange='onRepChange()'><option value='once'>单次提醒</option><option value='daily'>每天重复</option><option value='workday'>每个工作日</option><option value='weekend'>每周末</option><option value='weekly'>每周重复</option><option value='monthly'>每月重复</option></select>" +
+"<input id='sDay' style='width:125px;display:none' placeholder='28 / L / L4 / 1W1'>" +
 "<button class='btn btn-p' onclick='addSched()'>添加提醒</button></div>" +
 "<div id='schedList'></div></div></div>" +
 "<div id='p-cfg' class='pane'><div class='card'>" +
@@ -827,8 +950,8 @@ let BUTLER_HTML = "<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'
 "function sendChat(){const inp=document.getElementById('chatIn');const q=inp.value.trim();if(!q)return;inp.value='';appendMsg('u',q);const btn=document.getElementById('chatBtn');btn.disabled=true;btn.innerText='思考中...';" +
 "fetch('/api/chat',{method:'POST',body:JSON.stringify({question:q})}).then(r=>r.json()).then(d=>{btn.disabled=false;btn.innerText='发送';if(d.ok){let txt=d.reply;if(d.created&&d.created.length>0){txt+='\\n\\n✅ 已自动写入日程表 ('+d.created.length+' 条)';loadScheds();refreshState();}appendMsg('a',txt);}else{appendMsg('a','❌ '+d.error);}}).catch(e=>{btn.disabled=false;btn.innerText='发送';appendMsg('a','❌ 网络异常: '+e);});}" +
 "function clearChat(){fetch('/api/chat/clear',{method:'POST'}).then(()=>{document.getElementById('chatBox').innerHTML='<div class=\"msg msg-a\">对话记忆已清空，请问有什么可以帮您？</div>';});}" +
-"function fmtRep(s){const w={'1':'周一','2':'周二','3':'周三','4':'周四','5':'周五','6':'周六','7':'周日'};if(s.repeat==='daily')return '每天重复';if(s.repeat==='monthly')return '每月 '+(s.day_rule||'?')+' 号';if(s.repeat==='weekly')return '每'+(w[s.day_rule]||'周');return (s.day_rule?s.day_rule+' ':'')+'单次提醒';}" +
-"function onRepChange(){const r=document.getElementById('sRep').value,d=document.getElementById('sDay');if(r==='monthly'){d.style.display='inline-block';d.placeholder='几号(1-31)';d.value='28';}else if(r==='weekly'){d.style.display='inline-block';d.placeholder='周几(1-7)';d.value='1';}else{d.style.display='none';d.value='';}}" +
+"function fmtRep(s){const w={'1':'周一','2':'周二','3':'周三','4':'周四','5':'周五','6':'周六','7':'周日'};const dr=(s.day_rule||'').toUpperCase();if(s.repeat==='daily')return '每天重复';if(s.repeat==='workday')return '每个工作日';if(s.repeat==='weekend')return '每周末';if(s.repeat==='monthly'){if(dr==='L')return '每月最后一天';if(dr.length===2&&dr[0]==='L')return '每月最后一个'+(w[dr[1]]||'周');if(dr.length===3&&dr[1]==='W')return '每月第'+dr[0]+'个'+(w[dr[2]]||'周');return '每月 '+(dr||'?')+' 号';}if(s.repeat==='weekly')return '每'+(w[dr]||'周');return (dr?dr+' ':'')+'单次提醒';}" +
+"function onRepChange(){const r=document.getElementById('sRep').value,d=document.getElementById('sDay');if(r==='monthly'){d.style.display='inline-block';d.placeholder='28/L/L4/1W1';d.value='L4';}else if(r==='weekly'){d.style.display='inline-block';d.placeholder='周几(1-7)';d.value='1';}else{d.style.display='none';d.value='';}}" +
 "function loadScheds(){fetch('/api/schedules').then(r=>r.json()).then(list=>{let h='';if(!list.length){h='<p style=\"color:#64748b;padding:12px\">暂无日程</p>';}else{list.forEach(s=>{h+='<div class=\"s-item\"><div class=\"row\"><span class=\"s-time\" style=\"opacity:'+(s.enabled?1:.4)+'\">'+esc(s.time)+'</span><div><div>'+esc(s.title)+'</div><div style=\"font-size:11px;color:#94a3b8\">'+fmtRep(s)+' · '+(s.enabled?'已开启':'已暂停')+'</div></div></div><div class=\"row\"><button class=\"btn btn-s\" style=\"padding:5px 10px;font-size:12px\" onclick=\"togSched('+s.id+')\">'+(s.enabled?'暂停':'开启')+'</button><button class=\"btn btn-d\" style=\"padding:5px 10px;font-size:12px\" onclick=\"delSched('+s.id+')\">删除</button></div></div>';});}document.getElementById('schedList').innerHTML=h;});}" +
 "function addSched(){const t=document.getElementById('sTime').value,title=document.getElementById('sTitle').value.trim(),rep=document.getElementById('sRep').value,dr=document.getElementById('sDay').value.trim();if(!title){alert('请输入提醒内容');return;}fetch('/api/schedules/add',{method:'POST',body:JSON.stringify({time:t,title:title,repeat:rep,day_rule:dr})}).then(r=>r.json()).then(d=>{if(d.ok){document.getElementById('sTitle').value='';loadScheds();refreshState();}else alert(d.error);});}" +
 "function togSched(id){fetch('/api/schedules/toggle',{method:'POST',body:JSON.stringify({id:id})}).then(()=>{loadScheds();refreshState();});}" +

@@ -60,7 +60,7 @@
       <p class="lede">L（<code>lang</code>）是一门用纯 C99 从零实现的超轻量脚本语言。没有任何第三方依赖，同一份 <code>.l</code> 脚本，既能在 ESP32 真机上驱动 GPIO、PWM、ADC、I2C、SPI、UART，也能在 Windows / Linux / macOS 上离线仿真。</p>
 
       <div class="btn-row">
-        <a class="btn btn-p" href="https://github.com/yongyaoli/lang/releases/latest">下载 <span data-version>v0.1.9</span><svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M8.8 3.2H4.6M8.8 3.2v4.2"/></svg></a>
+        <a class="btn btn-p" href="https://github.com/yongyaoli/lang/releases/latest">下载 <span data-version>v0.2.2</span><svg class="ar" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 8.8 8.8 3.2M8.8 3.2H4.6M8.8 3.2v4.2"/></svg></a>
         <a class="btn btn-g" href="install.html">安装说明</a>
         <a class="btn btn-g" href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">源码仓库</a>
       </div>
@@ -190,8 +190,8 @@ ESP32-S3
           <div class="feature">
             <span class="f-num">03</span>
             <div>
-              <h3>裸 Flash 存脚本，不挂文件系统</h3>
-              <p><code>l_script</code> 自定义分区 + 16 字节头 + IEEE 802.3 CRC32 校验，用 <code>esp_partition_mmap</code> 零 SRAM 拷贝直接执行，上电自启动。</p>
+              <h3>裸 Flash 极速启动 + 1MB 持久化存储</h3>
+              <p><code>l_script</code> 分区 + CRC32 校验零拷贝上电自启，同时内置 1MB SPIFFS 物理 <code>/flash</code> 分区（<code>FS</code>/<code>File</code> API）保存配置、日志与日程；ESP32-S3 独享 160KB 静态托管堆。</p>
             </div>
           </div>
           <div class="feature">
@@ -218,8 +218,15 @@ ESP32-S3
           <div class="feature">
             <span class="f-num">07</span>
             <div>
-              <h3>Web 服务端、BLE 蓝牙与传感器驱动生态</h3>
-              <p>内置 <code>TcpServer</code> 与 <code>BLE</code> 协议栈，轻松搭建嵌入式 Web 控制台与手机无线透传；纯 L 语言提供 SSD1306 OLED、AHT20 温湿度与 WS2812 炫彩灯标准驱动库，零 C 门槛上手。</p>
+              <h3>全栈 IoT、HTTPS 大模型联网与 9 大硬件驱动</h3>
+              <p>内置 <code>MQTT 3.1.1</code>、<code>BLE</code>、<code>TcpServer</code>、工业级 Web OTA 监控看板，以及带 CA 证书校验、自定义请求头与 Chunked 流式解析的 <code>HTTPS</code> 客户端；纯 L 驱动覆盖 OLED/TFT 彩屏中文显示、AHT20、HC-SR04、Servo、WS2812 与蜂鸣器。</p>
+            </div>
+          </div>
+          <div class="feature">
+            <span class="f-num">08</span>
+            <div>
+              <h3>L-Butler 智能家居与 AI 桌面管家</h3>
+              <p>开箱即用的 <code>smart_butler.l</code> 整合温湿度实时趋势、复杂周期日程提醒（如「每月28号」「每月最后一个周四」「工作日」）与大模型智能问答（DeepSeek / 通义千问 / 智谱 / Ollama），手机浏览器打开即控。</p>
             </div>
           </div>
         </div>
@@ -374,7 +381,7 @@ UART(1, 115200, 17, 16).write("hello\n");</code></pre>
       <a href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">GitHub</a>
       <a href="en/index.html" hreflang="en" lang="en">English</a>
     </nav>
-    <p class="ft-c"><span data-version class="mono">v0.2.1</span> (<span data-full-version class="mono">v0.1.14.20261127</span>) · 更新于 <span data-update-date class="mono">2026-11-27</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
+    <p class="ft-c"><span data-version class="mono">v0.2.2</span> (<span data-full-version class="mono">v0.1.14.20261203</span>) · 更新于 <span data-update-date class="mono">2026-12-03</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
   </div>
 </footer>
 

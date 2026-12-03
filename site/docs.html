@@ -79,9 +79,10 @@
       <p class="eyebrow"><b>02</b> 实战生态</p>
       <h2>传感器驱动与网络实战</h2>
       <div class="linklist mt-24">
-        <a href="https://github.com/yongyaoli/lang/tree/main/examples/drivers" target="_blank" rel="noopener"><b>开源外设驱动库 (SSD1306 / AHT20 / WS2812)</b><span>examples/drivers/ ↗</span></a>
-        <a href="https://github.com/yongyaoli/lang/blob/main/examples/http_server.l" target="_blank" rel="noopener"><b>轻量嵌入式 Web 控制后台 (TcpServer)</b><span>examples/http_server.l ↗</span></a>
-        <a href="https://github.com/yongyaoli/lang/blob/main/tests/22_tcp_server_and_ble.l" target="_blank" rel="noopener"><b>低功耗蓝牙 (BLE) 广播与透传范例</b><span>tests/22_tcp_server_and_ble.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/smart_butler.l" target="_blank" rel="noopener"><b>L-Butler 智能家居桌面管家 (温湿度 / 复杂日程 / 大模型问答)</b><span>examples/smart_butler.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/web_ota_server.l" target="_blank" rel="noopener"><b>工业级 Web OTA 监控看板与在线 REPL 控制台</b><span>examples/web_ota_server.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/blob/main/examples/board_diag.l" target="_blank" rel="noopener"><b>ESP32-S3 / ESP32 全方位硬件体检与 I2C 外设指纹扫描</b><span>examples/board_diag.l ↗</span></a>
+        <a href="https://github.com/yongyaoli/lang/tree/main/examples/drivers" target="_blank" rel="noopener"><b>开源外设驱动库 (AHT20 / OLED / TFT / HC-SR04 / Servo / Buzzer / LLM / Scheduler)</b><span>examples/drivers/ ↗</span></a>
         <a href="https://github.com/yongyaoli/lang/blob/main/docs/vscode_ext_publish.md" target="_blank" rel="noopener"><b>VS Code 扩展多平台分发发布指南</b><span>docs/vscode_ext_publish.md ↗</span></a>
       </div>
     </div>
@@ -131,11 +132,11 @@
         </div>
 
         <div>
-          <h3 class="sub">回归测试</h3>
-          <p class="prose"><code>tests/</code> 下每组 <code>.l</code> 都配一份 <code>.out</code> 期望输出，覆盖基础语法、闭包、集合、GC、字节码、硬件对象与网络模块。</p>
+          <h3 class="sub">回归测试 (29/29 全量覆盖)</h3>
+          <p class="prose"><code>tests/</code> 下每组 <code>.l</code> 都配一份 <code>.out</code> 期望输出，覆盖语法、闭包、GC、字节码 VM、硬件对象、MQTT、VFS、OTA 与智能管家组件。</p>
           <div class="term mt-16">
             <div class="bar"><span class="bar-t">PowerShell</span><button class="copy" type="button" data-copied="已复制">复制</button></div>
-            <pre><code class="hl">powershell -ExecutionPolicy Bypass -File .\run_tests.ps1</code></pre>
+            <pre><code class="hl">.\l.exe tests/runner.l</code></pre>
           </div>
 
           <h3 class="sub mt-32">编辑器支持</h3>
@@ -179,7 +180,7 @@
       <a href="https://github.com/yongyaoli/lang" target="_blank" rel="noopener">GitHub</a>
       <a href="en/docs.html" hreflang="en" lang="en">English</a>
     </nav>
-    <p class="ft-c"><span data-version class="mono">v0.2.1</span> (<span data-full-version class="mono">v0.1.14.20261127</span>) · 更新于 <span data-update-date class="mono">2026-11-27</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
+    <p class="ft-c"><span data-version class="mono">v0.2.2</span> (<span data-full-version class="mono">v0.1.14.20261203</span>) · 更新于 <span data-update-date class="mono">2026-12-03</span> · © <span data-year>2026</span> Yongyao Li · MIT</p>
   </div>
 </footer>
 
