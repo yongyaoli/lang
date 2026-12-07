@@ -1,0 +1,1380 @@
+<div id="aw-root" lang="zh-CN" data-aw-jump-base="http://aw-jump-base.local">
+<style>
+  #aw-root {
+    /* Neutral graphite + warm paper fallbacks; hosts can override every token. */
+    --aw-l-fg: #1c1b18; --aw-d-fg: #dfe1e6;
+    --aw-l-muted: #6b6a63; --aw-d-muted: #9da1a9;
+    --aw-l-bstd: #d8d5cc; --aw-d-bstd: #3d3f45;
+    --aw-l-bml: #e6e3da; --aw-d-bml: #33353a;
+    --aw-l-card: #fdfcf9; --aw-d-card: #2b2d30;
+    --aw-l-inset: #efeee8; --aw-d-inset: #26282c;
+    --aw-l-f2: #e7e5dd; --aw-d-f2: #34363b;
+    --aw-l-pri: #1f3a5f; --aw-d-pri: #a8bfd9;
+    --aw-l-onpri: #fdfcf9; --aw-d-onpri: #1b1c1f;
+    --aw-l-page: #f6f5f1; --aw-d-page: #1e1f22;
+    --aw-l-call: #0f6b71; --aw-d-call: #7fc4cd;
+    --aw-l-cb: #8d2f5f; --aw-d-cb: #d59cc4;
+    --aw-l-db: #2f6b3a; --aw-d-db: #8bc79a;
+    --aw-l-gate: #9a5b12; --aw-d-gate: #d9ab6a;
+    --aw-l-fail: #a3302c; --aw-d-fail: #e08b86;
+    --aw-fg: var(--aw-l-fg); --aw-muted: var(--aw-l-muted);
+    --aw-bstd: var(--aw-l-bstd); --aw-bml: var(--aw-l-bml);
+    --aw-card: var(--aw-l-card); --aw-inset: var(--aw-l-inset);
+    --aw-f2: var(--aw-l-f2); --aw-pri: var(--aw-l-pri); --aw-onpri: var(--aw-l-onpri);
+    --aw-page: var(--aw-l-page);
+    --aw-call: var(--aw-l-call); --aw-cb: var(--aw-l-cb); --aw-db: var(--aw-l-db);
+    --aw-gate: var(--aw-l-gate); --aw-fail: var(--aw-l-fail);
+    --fg: var(--seed-fg, var(--aw-fg)); --muted: var(--seed-muted, var(--aw-muted));
+    --bstd: var(--border-standard, var(--aw-bstd)); --bml: var(--border-subtle, var(--aw-bml));
+    --card: var(--card-bg, var(--aw-card)); --inset: var(--inset-bg, var(--aw-inset));
+    --f2: var(--fill-2, var(--aw-f2));
+    --pri: var(--seed-primary, var(--aw-pri)); --onpri: var(--on-primary, var(--aw-onpri));
+    --page: var(--card-bg, var(--aw-page));
+    --s1: var(--viz-series-1, var(--aw-cb)); --s2: var(--viz-series-2, var(--aw-db));
+    --s3: var(--viz-series-3, var(--aw-gate)); --s4: var(--viz-series-4, var(--aw-fail));
+    --s6: var(--viz-series-6, var(--aw-call));
+    font-family: var(--font-sans, "Segoe UI", "Microsoft YaHei", sans-serif);
+    background: var(--page); color: var(--fg); color-scheme: light;
+    padding: 16px 18px 18px; border-radius: 10px;
+    font-size: 13px; line-height: 1.55; transition: background-color .2s, color .2s;
+
+    &[data-theme="auto"] {
+      @media (prefers-color-scheme: dark) {
+        --aw-fg: var(--aw-d-fg); --aw-muted: var(--aw-d-muted);
+        --aw-bstd: var(--aw-d-bstd); --aw-bml: var(--aw-d-bml);
+        --aw-card: var(--aw-d-card); --aw-inset: var(--aw-d-inset);
+        --aw-f2: var(--aw-d-f2); --aw-pri: var(--aw-d-pri); --aw-onpri: var(--aw-d-onpri);
+        --aw-page: var(--aw-d-page);
+        --aw-call: var(--aw-d-call); --aw-cb: var(--aw-d-cb); --aw-db: var(--aw-d-db);
+        --aw-gate: var(--aw-d-gate); --aw-fail: var(--aw-d-fail);
+        color-scheme: dark;
+      }
+      @supports (color: light-dark(#000, #fff)) {
+        --aw-fg: light-dark(var(--aw-l-fg), var(--aw-d-fg));
+        --aw-muted: light-dark(var(--aw-l-muted), var(--aw-d-muted));
+        --aw-bstd: light-dark(var(--aw-l-bstd), var(--aw-d-bstd));
+        --aw-bml: light-dark(var(--aw-l-bml), var(--aw-d-bml));
+        --aw-card: light-dark(var(--aw-l-card), var(--aw-d-card));
+        --aw-inset: light-dark(var(--aw-l-inset), var(--aw-d-inset));
+        --aw-f2: light-dark(var(--aw-l-f2), var(--aw-d-f2));
+        --aw-pri: light-dark(var(--aw-l-pri), var(--aw-d-pri));
+        --aw-onpri: light-dark(var(--aw-l-onpri), var(--aw-d-onpri));
+        --aw-page: light-dark(var(--aw-l-page), var(--aw-d-page));
+        --aw-call: light-dark(var(--aw-l-call), var(--aw-d-call));
+        --aw-cb: light-dark(var(--aw-l-cb), var(--aw-d-cb));
+        --aw-db: light-dark(var(--aw-l-db), var(--aw-d-db));
+        --aw-gate: light-dark(var(--aw-l-gate), var(--aw-d-gate));
+        --aw-fail: light-dark(var(--aw-l-fail), var(--aw-d-fail));
+      }
+    }
+    &[data-theme="dark"] {
+      --aw-fg: var(--aw-d-fg); --aw-muted: var(--aw-d-muted);
+      --aw-bstd: var(--aw-d-bstd); --aw-bml: var(--aw-d-bml);
+      --aw-card: var(--aw-d-card); --aw-inset: var(--aw-d-inset);
+      --aw-f2: var(--aw-d-f2); --aw-pri: var(--aw-d-pri); --aw-onpri: var(--aw-d-onpri);
+      --aw-page: var(--aw-d-page);
+      --aw-call: var(--aw-d-call); --aw-cb: var(--aw-d-cb); --aw-db: var(--aw-d-db);
+      --aw-gate: var(--aw-d-gate); --aw-fail: var(--aw-d-fail);
+      --fg: var(--aw-fg); --muted: var(--aw-muted); --bstd: var(--aw-bstd); --bml: var(--aw-bml);
+      --card: var(--aw-card); --inset: var(--aw-inset); --f2: var(--aw-f2);
+      --pri: var(--aw-pri); --onpri: var(--aw-onpri); --page: var(--aw-page);
+      --s1: var(--aw-cb); --s2: var(--aw-db); --s3: var(--aw-gate); --s4: var(--aw-fail); --s6: var(--aw-call);
+      color-scheme: dark;
+    }
+    &[data-theme="light"] {
+      --fg: var(--aw-fg); --muted: var(--aw-muted); --bstd: var(--aw-bstd); --bml: var(--aw-bml);
+      --card: var(--aw-card); --inset: var(--aw-inset); --f2: var(--aw-f2);
+      --pri: var(--aw-pri); --onpri: var(--aw-onpri); --page: var(--aw-page);
+      --s1: var(--aw-cb); --s2: var(--aw-db); --s3: var(--aw-gate); --s4: var(--aw-fail); --s6: var(--aw-call);
+      color-scheme: light;
+    }
+
+    & *, & *::before, & *::after { box-sizing: border-box; }
+    & .aw-kicker { font-family: var(--font-code, ui-monospace, Consolas, monospace); font-size: 11px;
+      letter-spacing: .18em; color: var(--muted); margin: 0 0 3px; text-transform: uppercase; }
+    & .aw-h1 { font-family: Georgia, "Songti SC", SimSun, serif; font-size: 17px; font-weight: 500;
+      margin-block: 0 2px; letter-spacing: .015em; }
+    & .aw-rule { block-size: 2px; border-radius: 1px; margin-block: 7px 9px;
+      background: linear-gradient(90deg, var(--pri), var(--s6) 30%, var(--s2) 58%, var(--s3) 82%, var(--s4));
+      background-size: 220% 100%; animation: aw-flow 9s linear infinite, aw-rise .3s ease-out .06s both; }
+    & .aw-sub { font-size: 12px; color: var(--muted); margin-block: 0 10px; }
+    & .aw-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block-end: 8px;
+      & > span.aw-clabel { font-size: 12px; color: var(--muted); margin-inline-end: 2px; }
+      & [aria-pressed="true"] { background: var(--f2); border-color: var(--pri); font-weight: 500; }
+    }
+    & .aw-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: start; animation: aw-rise .34s ease-out .16s both; }
+    & .aw-cols > * { min-width: 0; }
+    & .aw-split { display: none; }
+    @media (min-width: 1080px) {
+      & .aw-cols { grid-template-columns: minmax(0, 1fr) 12px minmax(300px, var(--aw-dw, 430px)); }
+      & .aw-split {
+        display: grid; place-items: center; align-self: stretch; min-block-size: 120px;
+        font: inherit; cursor: col-resize; background: transparent; border: 0; border-radius: 6px;
+        color: var(--muted); padding: 0; touch-action: none;
+        &::before { content: ""; inline-size: 4px; block-size: 44px; border-radius: 2px;
+          background: var(--bstd); transition: background .12s, block-size .12s; }
+        &:hover::before, &:focus-visible::before { background: var(--pri); block-size: 64px; }
+        &[data-active]::before { background: var(--pri); block-size: 80px; }
+      }
+    }
+    & .aw-nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-block-end: 8px; }
+    & .aw-crumb {
+      font: inherit; font-size: 12px; cursor: pointer; background: var(--card); color: var(--fg);
+      border: 1px solid var(--bstd); border-radius: 4px; padding: 3px 11px; min-block-size: 24px;
+      transition: border-color .12s, background-color .18s, color .18s;
+      &:hover { border-color: var(--pri); color: var(--pri); }
+      &[aria-current="true"] { background: var(--f2); border-color: var(--pri); font-weight: 500; }
+      &[aria-disabled="true"] { opacity: .45; cursor: default; }
+    }
+    & .aw-navsep { color: var(--muted); font-size: 12px; }
+    & .aw-scroll { overflow-x: auto; padding-block-end: 4px; scrollbar-color: var(--muted) transparent; scrollbar-width: thin; }
+    & .aw-grid { min-width: 700px; }
+    & .aw-head, & .aw-row { display: grid; gap: 4px; }
+    & .aw-head { margin-block-end: 8px; padding-block-end: 8px; border-block-end: 1px solid var(--bstd); }
+    & .aw-lane {
+      font-size: 12px; font-weight: 500; text-align: center; padding: 4px 3px; border-radius: 8px;
+      background: var(--inset); border: 1px solid var(--bml);
+      animation: aw-pop .26s ease-out both; animation-delay: calc(var(--i) * 40ms);
+      & small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+      & i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 4px; vertical-align: middle; }
+    }
+    & .aw-body { list-style: none; margin: 0; padding: 0; }
+    & .aw-hit {
+      --kc: var(--muted); --kf: 5%;
+      font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--card);
+      border: 1px solid var(--bstd); border-left: 3px solid var(--kc); border-radius: 6px;
+      padding: 6px 9px; margin-block: 3px; width: 100%; min-block-size: 24px; position: relative;
+      box-shadow: 0 1px 2px rgb(10 12 16 / .05);
+      transition: box-shadow .12s, border-color .12s, background-color .18s;
+      animation: aw-pop .3s ease-out both; animation-delay: calc(var(--i) * 35ms);
+      &:hover { border-color: var(--kc); box-shadow: 0 3px 10px rgb(10 12 16 / .12); }
+      &[aria-current="step"] {
+        --gc: var(--kc);
+        border-color: var(--kc);
+        box-shadow: 0 0 0 1px var(--gc), 0 0 16px color-mix(in srgb, var(--gc) 36%, transparent),
+          0 0 34px color-mix(in srgb, var(--gc) 16%, transparent);
+        animation: aw-pop .3s ease-out both, aw-glow 2.6s ease-in-out -1.1s infinite;
+      }
+      /* 冒气：两缕上升气流，只动 transform/opacity，JCEF 里也能稳定合成。 */
+      &[aria-current="step"]::before, &[aria-current="step"]::after {
+        content: ""; position: absolute; inset-block-end: calc(100% - 3px); z-index: 1;
+        inline-size: 14px; block-size: 14px; border-radius: 50%; pointer-events: none; opacity: .4;
+        background:
+          radial-gradient(circle at 32% 62%, color-mix(in srgb, var(--gc) 90%, transparent) 0%, transparent 62%),
+          radial-gradient(circle at 68% 38%, color-mix(in srgb, var(--gc) 55%, transparent) 0%, transparent 58%);
+        filter: blur(3px);
+        animation: aw-steam 2.6s ease-out infinite both;
+      }
+      &[aria-current="step"]::before { --dx: -7px; inset-inline-start: 18%; animation-delay: -.55s; }
+      &[aria-current="step"]::after { --dx: 9px; inset-inline-start: 58%; animation-delay: -1.75s; }
+      & b { font-weight: 500; }
+      & span { display: block; color: var(--muted); font-size: 11.5px; }
+      & .aw-num { display: inline; color: var(--kc); font-weight: 500; }
+      &.k-call { --kc: var(--s6); }
+      &.k-cb { --kc: var(--s1); }
+      &.k-db { --kc: var(--s2); }
+      &.k-gate { --kc: var(--s3); }
+      &.k-fail { --kc: var(--s4); }
+      &.aw-self { border-left-style: dashed; }
+      &[data-imp="3"] { --kf: 13%; border-color: color-mix(in srgb, var(--kc) 55%, var(--bstd)); border-left-width: 4px; font-weight: 500; }
+      &[data-imp="2"] { --kf: 8%; border-color: color-mix(in srgb, var(--kc) 38%, var(--bstd)); }
+      &[data-imp="1"] { --kf: 4%; }
+      @supports (color: color-mix(in srgb, red, blue)) {
+        background: color-mix(in srgb, var(--kc) var(--kf), var(--card));
+        &:hover { background: color-mix(in srgb, var(--kc) calc(var(--kf) + 4%), var(--card)); }
+        &[aria-current="step"] { background: color-mix(in srgb, var(--kc) calc(var(--kf) + 7%), var(--card)); }
+      }
+    }
+    & .aw-drill { font-size: 11px; color: var(--pri); border: 1px solid var(--pri); border-radius: 4px;
+      padding-inline: 6px; margin-inline-start: 6px; white-space: nowrap; animation: aw-blink 2.8s ease-in-out infinite; }
+    & .aw-legend {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 10px; font-size: 11.5px; color: var(--muted);
+      & i { display: inline-block; width: 12px; border-top: 2px solid var(--muted); margin-inline-end: 4px; vertical-align: middle; }
+    }
+    & .aw-detail {
+      background: var(--card); border: 1px solid var(--bstd); border-radius: 10px; padding: 12px 13px;
+      box-shadow: 0 2px 12px rgb(10 12 16 / .07); transition: background-color .18s;
+      @media (min-width: 1080px) { position: sticky; top: 8px; max-block-size: calc(100vh - 24px); overflow-y: auto;
+        scrollbar-color: var(--muted) transparent; scrollbar-width: thin; }
+    }
+    & .aw-dtitle { font-size: 13.5px; font-weight: 500; margin-block: 0 2px; }
+    & .aw-backlist { display: none; margin-block-end: 6px; }
+    @media (max-width: 1079px) { & .aw-backlist { display: inline-block; } }
+    & .aw-ddir { font-size: 12px; color: var(--muted); margin-block: 0 8px; }
+    & .aw-chain {
+      display: flex; align-items: center; gap: 4px; overflow-x: auto; padding-block: 2px 8px; margin-block-end: 8px;
+      border-block-end: 1px dashed var(--bstd); scrollbar-color: var(--muted) transparent; scrollbar-width: thin;
+      & button {
+        font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+        font-family: var(--font-code, ui-monospace, Consolas, monospace);
+        background: var(--inset); color: var(--fg); border: 1px solid var(--bml); border-radius: 4px; padding: 2px 9px;
+        animation: aw-pop .24s ease-out both; animation-delay: calc(var(--i) * 45ms);
+        &:hover { border-color: var(--pri); color: var(--pri); }
+        &[aria-current="true"] {
+          --gc: var(--pri);
+          border-color: var(--pri); color: var(--pri);
+          box-shadow: 0 0 0 1px var(--pri), 0 0 10px color-mix(in srgb, var(--pri) 38%, transparent);
+          animation: aw-glow 2.6s ease-in-out -1s infinite;
+        }
+      }
+      & i { color: var(--muted); font-style: normal; font-size: 11px; }
+    }
+    & .aw-sec {
+      --sc: var(--muted);
+      margin-block: 0 8px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--bml);
+      border-inline-start: 3px solid color-mix(in srgb, var(--sc) 60%, var(--bml));
+      background: var(--inset);
+      & dt { font-size: 11.5px; color: var(--sc); font-weight: 500; margin-block-end: 2px; letter-spacing: .04em;
+        display: flex; align-items: center; gap: 6px;
+        &::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--sc); flex: none; } }
+      & dd { margin: 0; font-size: 12.5px; color: var(--fg); }
+      &[data-kind="plain"] { --sc: var(--s1); }
+      &[data-kind="trigger"] { --sc: var(--s6); }
+      &[data-kind="gate"] { --sc: var(--s3); }
+      &[data-kind="state"] { --sc: var(--s2); }
+      &[data-kind="fail"] { --sc: var(--s4); }
+      @supports (backdrop-filter: blur(2px)) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      @supports (color: color-mix(in srgb, red, blue)) {
+        background: color-mix(in srgb, var(--sc) 6%, var(--card));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent);
+      }
+    }
+    & .aw-sec em.aw-q { font-style: normal; color: var(--sc); font-weight: 500; }
+    & .aw-sec b.aw-b { font-weight: 500; color: var(--sc); }
+    & .aw-mcard {
+      background: var(--card); border: 1px solid var(--bstd); border-radius: 8px; padding: 8px 9px; margin-block-end: 8px;
+      position: relative;
+      transition: border-color .12s, box-shadow .12s, background-color .18s;
+      animation: aw-pop .26s ease-out both; animation-delay: calc(var(--i) * 50ms);
+      &[data-active] {
+        --gc: var(--pri);
+        border-color: var(--pri);
+        box-shadow: 0 0 0 1px var(--gc), 0 0 16px color-mix(in srgb, var(--gc) 36%, transparent),
+          0 0 34px color-mix(in srgb, var(--gc) 16%, transparent);
+        animation: aw-pop .26s ease-out both, aw-glow 2.8s ease-in-out -1.4s infinite;
+      }
+      &[data-active]::before, &[data-active]::after {
+        content: ""; position: absolute; inset-block-end: calc(100% - 3px); z-index: 1;
+        inline-size: 15px; block-size: 15px; border-radius: 50%; pointer-events: none; opacity: .4;
+        background:
+          radial-gradient(circle at 32% 62%, color-mix(in srgb, var(--gc) 90%, transparent) 0%, transparent 62%),
+          radial-gradient(circle at 68% 38%, color-mix(in srgb, var(--gc) 55%, transparent) 0%, transparent 58%);
+        filter: blur(3px);
+        animation: aw-steam 2.8s ease-out infinite both;
+      }
+      &[data-active]::before { --dx: -8px; inset-inline-start: 16%; animation-delay: -.7s; }
+      &[data-active]::after { --dx: 10px; inset-inline-start: 60%; animation-delay: -1.95s; }
+    }
+    & .aw-mhead { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-block-end: 4px; }
+    & .aw-badge {
+      inline-size: 20px; block-size: 20px; border-radius: 4px; background: var(--pri); color: var(--onpri);
+      display: grid; place-items: center; font-size: 11px; font-weight: 500; flex: none;
+    }
+    & .aw-mname { font-family: var(--font-code, ui-monospace, Consolas, monospace); font-size: 12px; font-weight: 500; word-break: break-all; }
+    & .aw-line { font-family: var(--font-code, ui-monospace, Consolas, monospace); font-size: 11px; color: var(--muted);
+      background: var(--inset); border: 1px solid var(--bml); border-radius: 4px; padding: 0 7px; }
+    & .aw-mnote {
+      margin: 0 0 5px; padding: 6px 9px; font-size: 12.5px; color: var(--fg);
+      border-radius: 6px; border: 1px solid var(--bml);
+      border-inline-start: 3px solid color-mix(in srgb, var(--pri) 50%, var(--bml));
+      background: var(--inset);
+      @supports (backdrop-filter: blur(2px)) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      @supports (color: color-mix(in srgb, red, blue)) {
+        background: color-mix(in srgb, var(--pri) 8%, var(--card));
+        box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent), 0 1px 6px rgb(10 12 16 / .08);
+      }
+    }
+    & .aw-msig { margin: 0 0 3px; font-size: 11.5px; color: var(--muted); }
+    & .aw-locrow {
+      display: grid; grid-template-columns: 52px 1fr; gap: 2px 8px; font-size: 11.5px; margin-block-end: 2px;
+      & dt { color: var(--muted); }
+      & dd { margin: 0; word-break: break-all; }
+    }
+    & .mono { font-family: var(--font-code, ui-monospace, Consolas, monospace); font-size: 11.5px; word-break: break-all; }
+    & .aw-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; align-items: center; }
+    & .aw-btn {
+      font: inherit; font-size: 12px; cursor: pointer; background: var(--card); color: var(--fg);
+      border: 1px solid var(--bstd); border-radius: 4px; padding: 3px 12px; text-decoration: none;
+      display: inline-block; min-block-size: 24px; transition: border-color .12s, color .12s, background-color .18s;
+      &:hover { border-color: var(--pri); color: var(--pri); }
+      &[data-copied] { border-color: var(--s2); color: var(--s2); }
+      &[data-failed] { border-color: var(--s4); color: var(--s4); }
+    }
+    & .aw-btn-pri {
+      background: var(--pri); border-color: var(--pri); color: var(--onpri);
+      &:hover { color: var(--onpri); opacity: .92; }
+    }
+    & .aw-copy { display: inline-flex; align-items: center; gap: 6px; }
+    & .aw-tip {
+      font-size: 11.5px; color: var(--s2); opacity: 0; transition: opacity .15s;
+      &[data-failed] { color: var(--s4); }
+      &[data-show] { opacity: 1; }
+    }
+    & .aw-map {
+      margin-block-start: 8px;
+      & summary { font-size: 12px; color: var(--muted); cursor: pointer; }
+      & pre {
+        background: var(--inset); border: 1px solid var(--bml); border-radius: 8px; padding: 8px;
+        font-size: 11px; overflow-x: auto; margin-block: 6px 0; white-space: pre-wrap; word-break: break-all;
+        scrollbar-color: var(--muted) transparent; scrollbar-width: thin;
+      }
+    }
+    & .aw-note { font-size: 11.5px; color: var(--muted); margin-block-start: 6px; }
+    & .aw-state {
+      margin-block-start: 14px; border: 1px solid var(--bstd); border-radius: 10px; background: var(--card);
+      box-shadow: 0 2px 12px rgb(10 12 16 / .07); animation: aw-rise .34s ease-out .22s both;
+      & summary { font-size: 12.5px; font-weight: 500; cursor: pointer; padding: 9px 13px; }
+      &[open] .aw-statebody { animation: aw-pop .28s ease-out both; }
+    }
+    & .aw-statebody { padding: 0 13px 12px; overflow-x: auto; color: var(--fg); scrollbar-color: var(--muted) transparent; scrollbar-width: thin; }
+    & table.aw-t {
+      border-collapse: collapse; width: 100%; min-width: 560px; font-size: 12px; color: var(--fg);
+      & th, & td { border: 1px solid var(--bml); padding: 5px 9px; text-align: left; vertical-align: top; color: var(--fg); }
+      & th { background: var(--f2); font-weight: 500; white-space: nowrap; }
+      & tbody tr:nth-child(even) { background: var(--inset); }
+    }
+    & .aw-sr-only:where(:not(:focus-within, :active)) {
+      position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+      width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important;
+      border: 0 !important; white-space: nowrap !important;
+    }
+    & :where(button, a, summary):focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+    & .aw-kicker { animation: aw-rise .3s ease-out both; }
+    & .aw-h1 { animation: aw-rise .3s ease-out .03s both; }
+    & .aw-sub { animation: aw-rise .3s ease-out .09s both; }
+    & .aw-controls { animation: aw-rise .3s ease-out .12s both; }
+    @keyframes aw-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes aw-pop { from { opacity: 0; transform: translateY(5px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes aw-glow {
+      0%, 100% { box-shadow: 0 0 0 1px var(--gc),
+        0 0 14px color-mix(in srgb, var(--gc) 32%, transparent),
+        0 0 30px color-mix(in srgb, var(--gc) 14%, transparent); }
+      50% { box-shadow: 0 0 0 2px var(--gc),
+        0 0 24px color-mix(in srgb, var(--gc) 52%, transparent),
+        0 0 52px color-mix(in srgb, var(--gc) 22%, transparent); }
+    }
+    @keyframes aw-steam {
+      0% { opacity: 0; transform: translate(0, 6px) scale(.55); }
+      22% { opacity: 1; }
+      60% { opacity: .5; }
+      100% { opacity: 0; transform: translate(var(--dx, 0), -26px) scale(1.8); }
+    }
+    @keyframes aw-flow { from { background-position: 0% 0; } to { background-position: 220% 0; } }
+    @keyframes aw-blink { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      & .aw-kicker, & .aw-h1, & .aw-rule, & .aw-sub, & .aw-controls, & .aw-cols, & .aw-state,
+      & .aw-lane, & .aw-hit, & .aw-mcard, & .aw-chain button { animation: none; }
+      & .aw-drill { animation: none; }
+      & .aw-hit, & .aw-crumb, & .aw-btn, & .aw-tip { transition: none; }
+      /* 减少动效时保留静态选中光环，去掉冒气。 */
+      & .aw-hit[aria-current="step"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--kc) 60%, transparent),
+        0 0 12px color-mix(in srgb, var(--kc) 28%, transparent); }
+      & .aw-mcard[data-active] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pri) 55%, transparent),
+        0 0 12px color-mix(in srgb, var(--pri) 25%, transparent); }
+      & .aw-chain button[aria-current="true"] { box-shadow: 0 0 0 1px var(--pri); }
+      & .aw-hit[aria-current="step"]::before, & .aw-hit[aria-current="step"]::after,
+      & .aw-mcard[data-active]::before, & .aw-mcard[data-active]::after { display: none; }
+    }
+    @supports not (scrollbar-color: auto) {
+      & .aw-scroll, & .aw-statebody, & .aw-chain, & .aw-detail, & .aw-map pre {
+        scrollbar-width: auto;
+        &::-webkit-scrollbar { width: 10px; height: 10px; }
+        &::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 5px; border: 2px solid var(--card); }
+        &::-webkit-scrollbar-thumb:hover { background: var(--pri); }
+        &::-webkit-scrollbar-track { background: transparent; }
+      }
+    }
+  }
+</style>
+
+<p class="aw-kicker">DEMO FLOW · REVIEW ATLAS TEMPLATE</p>
+<h2 class="aw-h1">示例：订单支付 → 结算入账（替换为你的业务流程）</h2>
+<div class="aw-rule" aria-hidden="true"></div>
+<p class="aw-sub">左侧按时序点选环节（↑↓ 移动焦点），右侧按调用顺序列出每个方法的大白话注释与代码位置；带「下钻」标记的环节可点击进入子流程。
+中间竖条可左右拖动调整右栏宽度（双击复位，聚焦后 ←→ 微调）。所有行号需按当前工作区逐条核对（scripts/verify_anchors.cjs）。</p>
+<div class="aw-controls" role="group" aria-label="主题与历史导航">
+  <span class="aw-clabel">主题</span>
+  <button type="button" class="aw-crumb" data-theme-val="auto">跟随系统</button>
+  <button type="button" class="aw-crumb" data-theme-val="light">浅色</button>
+  <button type="button" class="aw-crumb" data-theme-val="dark">深色</button>
+  <span class="aw-navsep">｜</span>
+  <span id="aw-hist" style="display:inline-flex;gap:6px;align-items:center"></span>
+</div>
+
+<div class="aw-cols">
+  <div>
+    <nav class="aw-nav" id="aw-nav" aria-label="流程视图导航"></nav>
+    <div class="aw-scroll"><div class="aw-grid">
+      <div class="aw-head" id="aw-head"></div>
+      <ol class="aw-body" id="aw-body" role="list"></ol>
+    </div></div>
+    <div class="aw-legend">
+      <span><i style="border-top-color:var(--s6)"></i>外部触发 / 跨服务调用</span>
+      <span><i style="border-top-color:var(--s1)"></i>消息 / 结果回调</span>
+      <span><i style="border-top-color:var(--s2)"></i>落库 / 状态变化</span>
+      <span><i style="border-top-color:var(--s3)"></i>判断 / 闸门</span>
+      <span><i style="border-top-color:var(--s4)"></i>失败 / 异常分支</span>
+      <span><i style="border-top-style:dashed"></i>对象内部动作</span>
+      <span style="color:var(--fg)">｜重要性</span>
+      <span><i style="border-top-color:var(--s2);border-top-width:4px"></i>粗深=核心动作</span>
+      <span><i style="border-top-color:var(--s3)"></i>中=判断闸门</span>
+      <span><i style="opacity:.45"></i>浅=入口/分支</span>
+    </div>
+  </div>
+  <button type="button" class="aw-split" id="aw-split" role="separator" aria-orientation="vertical"
+    aria-valuemin="300" aria-valuemax="900" aria-valuenow="430"
+    aria-label="拖动调整右栏宽度，左右方向键微调，双击复位"></button>
+  <aside class="aw-detail" id="aw-detail" aria-label="环节说明与代码位置"></aside>
+</div>
+
+<details class="aw-state">
+  <summary>附：状态机速查（把示例替换为你的任务/单据状态迁移）</summary>
+  <div class="aw-statebody">
+    <table class="aw-t">
+      <caption class="aw-sr-only">状态迁移速查表</caption>
+      <thead><tr><th scope="col">状态变化</th><th scope="col">触发条件</th><th scope="col">代码 / SQL 位置</th></tr></thead>
+      <tbody id="aw-statetable"></tbody>
+    </table>
+    <p class="aw-note">终态、失败预算、重试退避的口径必须在表格里写明（谁写终态值、预算在哪个 SQL 计入）。</p>
+  </div>
+</details>
+<span id="aw-announcer" role="status" class="aw-sr-only"></span>
+
+<script>
+(function () {
+  "use strict";
+  var R = document.getElementById("aw-root");
+  /* 可见错误横幅：展示同源脚本异常（带文件名/行号）。
+     跨源/注入脚本异常只报 "Script error. @:0"，无可定位信息，仅写控制台不打扰页面。 */
+  var awErrBox = null;
+  window.addEventListener("error", function (ev) {
+    if (!ev.filename) {
+      try { console.warn("[Review Atlas] opaque cross-origin error ignored:", ev.message); } catch (ignore) {}
+      return;
+    }
+    try {
+      if (!awErrBox) {
+        awErrBox = document.createElement("div");
+        awErrBox.style.cssText = "background:#7f1d1d;color:#fff;padding:6px 10px;border-radius:6px;"
+          + "margin:0 0 8px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap";
+        R.insertBefore(awErrBox, R.firstChild);
+      }
+      awErrBox.textContent += "[JS] " + ev.message + " @" + (ev.filename || "").split("/").pop() + ":" + ev.lineno + "\n";
+    } catch (ignore) {}
+  });
+
+  /* 插件本地服务会把 data-aw-jump-base 替换为真实基址；独立打开时保持哨兵值并回退 idea://。 */
+  var JUMP_BASE = R.getAttribute("data-aw-jump-base");
+  if (JUMP_BASE === "http://" + "aw-jump-base.local") JUMP_BASE = null;
+  /* 项目根路径：IDEA 跳转映射使用。 */
+  var ROOT = "D:/esp32/langgit";
+  var EX = "examples/";
+  var DRV = "examples/drivers/";
+  var TST = "tests/";
+  var STDLIB = "src/stdlib/";
+  var DOCS = "docs/";
+  function L(file, cls, method, line, sig, note) {
+    return { file: file, cls: cls, method: method, line: line, sig: sig || "", note: note || "" };
+  }
+  var F = {
+    butler:  EX + "smart_butler.l",
+    sched:   DRV + "Scheduler.l",
+    llm:     DRV + "LLM.l",
+    buzzer:  DRV + "Buzzer.l",
+    test29:  TST + "29_smart_butler.l",
+    runner:  TST + "runner.l",
+    ota:     STDLIB + "ota.c",
+    net:     STDLIB + "net.c",
+    todo:    DOCS + "待办.md",
+    improve: DOCS + "改进.md",
+    exReadme: EX + "README.md",
+    drvReadme: DRV + "README.md"
+  };
+
+  var LANES = {
+    web:   { n: "浏览器 / 手机", g: "BUTLER_HTML · fetch", c: "var(--s6)" },
+    http:  { n: "HTTP 服务", g: "handle_request", c: "var(--s1)" },
+    app:   { n: "板端主程序", g: "smart_butler.l", c: "var(--s1)" },
+    ai:    { n: "AI 问答中枢", g: "ask_butler_ai", c: "var(--s3)" },
+    sched: { n: "日程引擎", g: "add / check / matches", c: "var(--s2)" },
+    fs:    { n: "持久化", g: "/flash/*.json", c: "var(--s5)" },
+    loop:  { n: "主循环 / 硬件", g: "while true · PWM", c: "var(--s4)" },
+    drv:   { n: "drivers 模块", g: "Scheduler / LLM / Buzzer", c: "var(--s6)" },
+    test:  { n: "回归测试", g: "tests/29 · runner.l", c: "var(--s3)" },
+    doc:   { n: "文档 / 路线", g: "docs/*.md · README", c: "var(--muted)" }
+  };
+
+  var ATLAS_TABS = [
+    { v: "main",   n: "主链路" },
+    { v: "birth",  n: "日程从哪来" },
+    { v: "engine", n: "周期判定" },
+    { v: "webapi", n: "Web API 面" },
+    { v: "drift",  n: "双份实现 / 测试盲区" },
+    { v: "next",   n: "下一步该做什么" }
+  ];
+
+  var VIEWS = {
+    main: {
+      title: "主链路：一句话建日程 → 到点响铃",
+      lanes: [LANES.web, LANES.http, LANES.ai, LANES.sched, LANES.fs, LANES.loop],
+      events: [
+        { f: 5, t: 4, k: "call", imp: 1, h: "上电引导：时区 / 网络 / 配置 / 传感器 / 日程全部就绪",
+          ep: "set_timezone(CST-8) → load_config → sample_environment → load_schedules → TcpServer(8080)",
+          plain: "板子一上电，脚本从上往下把该准备的都准备一遍：先把时钟拨成北京时间，连 WiFi 并对时，读 /flash 里的持久化配置，采一次温湿度，把日程表从 /flash 读回内存，最后开 8080 端口等网页来连。**这一步全是同步顺序执行**，任何一步慢了都会推迟进入主循环。",
+          trigger: "脚本被解释器加载执行（PC 模拟器、串口烧录或 Web OTA 热重载）。",
+          gate: "「CONFIG_WIFI_SSID != YOUR_WIFI_SSID」才尝试连 WiFi；已联网则跳过。SNTP 失败只打印「[时间] 提示: SNTP 同步跳过或超时, 使用当前系统时间:」并继续。",
+          state: "config 从 /flash/butler_config.json 覆盖默认值；env_state 写入首帧；schedules 从 /flash/schedules.json 恢复；next_sched_id 取最大 id + 1；active_alarm 初始 nil。",
+          fail: "读配置异常只打印「[配置] 读取配置文件异常, 使用默认配置:」；探测 AHT20 失败静默回退仿真；读日程失败 schedules 置空数组。**没有任何一步会让启动失败**。",
+          loc: L(F.butler, "smart_butler", "set_timezone", 32, "", "启动时把本地时区固定为 CST-8，后面所有日程比较都靠 localtime() 的北京时间。"),
+          locs: [
+            L(F.butler, "smart_butler", "load_config", 103, "", "把 /flash/butler_config.json 里非 nil 的字段逐个覆盖到内存 config，缺文件就用默认值。"),
+            L(F.butler, "smart_butler", "sample_environment", 253, "", "启动即采一帧温湿度，有 AHT20 走 I2C 实测，没有就生成仿真波动曲线。"),
+            L(F.butler, "smart_butler", "load_schedules", 488, "", "把持久化日程读回内存，并顺手算出下一个可用 id。"),
+            L(F.butler, "smart_butler", "TcpServer", 1164, "", "在 8080 端口起监听，之后主循环靠它 accept 客户端。")
+          ] },
+        { f: 0, t: 1, k: "call", imp: 1, h: "网页说一句话 → POST /api/chat",
+          ep: "sendChat() → fetch('/api/chat', {question})",
+          plain: "用户在网页聊天框敲一句「提醒我每月28号 计算个人账目」，页面把这句话打成 JSON 发到 /api/chat，按钮变成「思考中...」，等回复回来再往聊天框追加一条气泡。",
+          trigger: "点击发送按钮或输入框回车；快捷芯片 quickAsk() 走同一条路径。",
+          gate: "「if(!q)return;」空输入直接不请求；按钮在请求期间 disabled。",
+          state: "只改前端 DOM（清空输入框、追加用户气泡），板端状态此时还没动。",
+          fail: "「❌ 网络异常: 」由前端 catch 显示；板端返回 {ok:false} 时显示「❌ 」+ error 文案。",
+          loc: L(F.butler, "BUTLER_HTML", "sendChat", 951, "", "前端把问题 POST 出去，成功后追加回复气泡，如果有新建日程还会顺带刷新日程列表。"),
+          locs: [
+            L(F.butler, "handle_request", "read_full_http_request", 981, "", "按 Content-Length 把可能分多次到达的 POST 报文拼完整，最多补 20 次。"),
+            L(F.butler, "handle_request", "POST /api/chat", 1060, "", "用 first_line 的 contains 做路由匹配，解析 body 里的 question 后转交问答中枢。")
+          ] },
+        { f: 1, t: 2, k: "gate", imp: 2, h: "分流：没 API Key 走离线解析，有 Key 走在线大模型",
+          ep: "ask_butler_ai → offline / http_post(..., 25000)",
+          plain: "问答中枢先看配置：API Key 为空且不是 11434 端口的本地 Ollama，就用板子自己写的中文解析器硬解；否则把室温、湿度、日程清单塞进系统提示词，打电话给大模型。**两条路最终都调用同一个 add_schedule**，这是全链路唯一的写入口。",
+          trigger: "handle_request 在 :1066 调用 ask_butler_ai(q)。",
+          gate: "「len(key_str) == 0 and not is_ollama」进离线；离线意图关键词为「提醒 / 日程 / 闹钟 / 待办 / 每月 / 每个月 / 每周 / 工作日 / 每周末」，命中任一才尝试解析。",
+          state: "在线分支会把实时上下文拼进 sys_prompt，但不落盘；chat_history 只在在线成功后才追加。",
+          fail: "在线失败返回「大模型请求失败: 」/「大模型响应 JSON 解析失败」/「大模型未返回有效回复」，**不会自动降级到离线解析**。",
+          loc: L(F.butler, "ask_butler_ai", "ask_butler_ai", 737, "", "整个问答的路由器：空问题直接拒，随后按 Key 分到离线或在线分支，两条分支都返回 {ok, reply, created}。"),
+          locs: [
+            L(F.butler, "ask_butler_ai", "is_ollama", 746, "", "用 URL 里是否含 11434 判断是不是本地 Ollama，是的话即使没 Key 也允许在线调用。"),
+            L(F.butler, "ask_butler_ai", "http_post", 795, "", "在线分支同步发起一次最长 25 秒的 HTTPS 请求；这通电话会一直占住主循环。"),
+            L(F.butler, "build_live_context", "build_live_context", 731, "", "把北京时间、室温湿度、日程清单拼成给大模型看的实时上下文。")
+          ] },
+        { f: 2, t: 2, k: "gate", imp: 2, h: "离线分支：把中文一句话拆成时间 / 标题 / 重复 / 日期规则",
+          ep: "parse_cn_schedule → {time, title, repeat, day_rule}",
+          plain: "纯 L 语言写的关键词匹配器：先按优先级找「每月最后一个周四」「每月第N个周几」「每月28号」「工作日」「周末」「每周X」「每天」「明天」，把命中的词从句子里抹掉，再抠出「20:30」「晚上8点半」这类时刻，剩下的残渣去掉「提醒我、帮我、下午」等停用词就是待办标题。",
+          trigger: "离线模式且问句命中提醒类关键词。",
+          gate: "「if t_str == nil { return nil; }」——既没抠出时刻、也没识别出日期周期，就判定这不是建日程意图，改为返回当前日程清单。",
+          state: "只产出一份纯内存字典，写库发生在下一步的 add_schedule；识别到周期但没写几点时默认「09:00」。",
+          fail: "解析返回 nil 时回答「【当前日程清单】」并提示可以怎么说；add_schedule 抛错被 catch 成「创建日程失败: 」。",
+          loc: L(F.butler, "parse_cn_schedule", "parse_cn_schedule", 570, "", "中文日程意图解析器：八组周期关键词按优先级匹配并逐步擦除，最后清洗停用词得到标题。"),
+          locs: [
+            L(F.butler, "extract_cn_time", "extract_cn_time", 527, "", "从「20:30」「晚上8点半」「下午3点15分」里抠出 HH:MM，同时返回原文片段供擦除。"),
+            L(F.butler, "parse_cn_schedule", "stops", 695, "", "停用词表：把「请帮我 / 提醒我 / 早上 / 下午」等修饰词替换成空格，剩下就是日程标题。"),
+            L(F.butler, "ask_butler_ai", "add_schedule", 753, "", "离线分支拿到解析结果后立刻调用写入口，并播一声短提示音。", "调用 :753")
+          ],
+          drill: "drift" },
+        { f: 2, t: 3, k: "call", imp: 2, h: "在线分支：从模型回复里抠 [ACTION:...] 动作标签",
+          ep: "parse_and_exec_actions → add_schedule",
+          plain: "系统提示词要求大模型在回复末尾附一行「[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|repeat|day_rule]」。板端拿到回复后扫描所有标签，按竖线切字段，够三段就当作新建日程执行；再把标签前面的文字留作给用户的回复。",
+          trigger: "在线 http_post 成功且返回有效 choices。",
+          gate: "「len(parts) >= 3 and trim(parts[0]) == ADD_SCHEDULE」才执行；标签里 repeat/day_rule 可省略，默认 once 与空串。",
+          state: "每条合法标签新增一条日程；若模型漏写标签但用户确实说了「提醒 / 待办 / 闹钟」，用 parse_cn_schedule 本地兜底补建一条。",
+          fail: "「try { ... } catch (e) {}」——某条标签时间格式非法时**静默吞掉**，用户只会看到模型说「已记下」，实际没写入。",
+          loc: L(F.butler, "parse_and_exec_actions", "parse_and_exec_actions", 706, "", "循环扫描回复文本里的 ACTION 标签，逐条切字段并调用 add_schedule，收集成功创建的条目。"),
+          locs: [
+            L(F.butler, "sys_prompt", "ADD_SCHEDULE", 776, "", "系统提示词里约定好的动作标签格式，monthly 的 day_rule 支持 28 / L / L4 / 1W1。"),
+            L(F.butler, "parse_and_exec_actions", "parse_cn_schedule", 813, "", "模型漏标签时的本地兜底，同样调用中文解析器再补一次。", "兜底调用 :813")
+          ] },
+        { f: 3, t: 3, k: "gate", imp: 2, h: "写入前四道闸门：时间 / 标题 / 周期 / 周几",
+          ep: "add_schedule → normalize_hhmm / validate_monthly_rule",
+          plain: "不管日程是从网页表单、离线一句话还是大模型标签来的，都得过这个函数：先把中文冒号换成英文冒号并补零成 HH:MM，标题去空格，repeat 不在白名单就降成 once，monthly 还要校验日期规则，weekly 要校验 1~7。**不合格直接 throw，绝不写半条脏数据**。",
+          trigger: "任一出生入口调用 add_schedule(time, title, repeat, day_rule)。",
+          gate: "逐字拒识文案：「时间格式无效, 需为 24 小时制 HH:MM (如 09:00 或 20:30)」、「日程内容不能为空」、「每月规则无效 (支持 1~31 / L / L1~L7 / 1W1~5W7，如 L4=每月最后一个周四)」、「每周重复星期须在 1~7 之间」。",
+          state: "校验通过前不动任何全局状态；通过后才分配 id、追加数组、写文件。",
+          fail: "throw 的错误在 /api/schedules/add 里被转成 {ok:false, error} 回前端；在 AI 标签路径里被 catch 后静默忽略。",
+          loc: L(F.butler, "add_schedule", "add_schedule", 391, "", "日程唯一写入口：四道校验 + id 分配 + 追加数组 + 落盘，是整条链路的收口点。"),
+          locs: [
+            L(F.butler, "normalize_hhmm", "normalize_hhmm", 262, "", "把「8：5」这类输入规范成「08:05」，小时超 23 或分钟超 59 返回 nil。"),
+            L(F.butler, "validate_monthly_rule", "validate_monthly_rule", 285, "", "校验并规范化每月规则：纯数字 / L / L1~L7 / 1W1~5W7，其他一律返回 nil。")
+          ] },
+        { f: 3, t: 4, k: "db", imp: 3, h: "真正落盘：id++ → push → FS.write(/flash/schedules.json)",
+          ep: "next_sched_id / schedules.push / save_schedules",
+          plain: "校验过了才动真格：拿当前 next_sched_id 当这条日程的 id，立刻加一，把 {id,time,title,repeat,day_rule,enabled:true,last_fired:空串} 塞进内存数组，然后整个数组序列化成 JSON 覆盖写回 /flash。**新日程的 enabled 一律 true、last_fired 一律空串**，这是后面防重复触发的起点。",
+          trigger: "add_schedule 四道校验全部通过。",
+          gate: "无额外闸门；写文件包在 try/catch 里。",
+          state: "next_sched_id +1；schedules 长度 +1；/flash/schedules.json 被整体覆盖；enabled=true，last_fired=\"\"。",
+          fail: "「fn save_schedules() { try { FS.write(...) } catch (e) {} }」——**写盘失败被完全吞掉**，内存里看着有日程，重启后就没了，接口仍返回成功。",
+          loc: L(F.butler, "add_schedule", "schedules", 416, "", "把新建的日程对象追加进内存数组，这一刻起它对 5 秒一次的闹钟检查可见。"),
+          locs: [
+            L(F.butler, "save_schedules", "save_schedules", 387, "", "把整个 schedules 数组序列化后覆盖写入 /flash/schedules.json，异常静默吞掉。"),
+            L(F.butler, "save_schedules", "FS.write", 388, "", "实际写盘的一行，落盘失败时没有任何日志或返回值区分。", "写盘调用 :388")
+          ] },
+        { f: 5, t: 5, k: "call", imp: 2, h: "主循环：accept(120ms) → 15 秒采样 / 5 秒查闹钟",
+          ep: "while true { srv.accept(120); ... }",
+          plain: "单线程大循环：每次最多等 120 毫秒看有没有网页连进来，有就当场把整个请求处理完；然后看距离上次采温湿度是否过了 15 秒、距离上次查日程是否过了 5 秒，够了就各跑一次，最后睡 10 毫秒。**请求处理和闹钟检查是同一条线程**。",
+          trigger: "上电引导结束后进入无限循环。",
+          gate: "「now_ms - last_sample_ms >= 15000」与「now_ms - last_sched_ms >= 5000」两个时间闸门。",
+          state: "last_sample_ms / last_sched_ms 在每次执行后回写成当前时间。",
+          fail: "handle_request 抛错被「[L-Butler 安全隔离] 请求异常:」兜住，客户端仍会被 close；但**耗时的请求会实打实拖住这两个闸门**。",
+          loc: L(F.butler, "主循环", "accept", 1177, "", "每轮最多等 120 毫秒接客，接到了就同步处理完整个 HTTP 请求才回到循环。"),
+          locs: [
+            L(F.butler, "主循环", "handle_request", 1180, "", "请求处理的同步调用点，里面可能包含一次 25 秒的大模型网络请求。"),
+            L(F.butler, "主循环", "last_sample_ms", 1189, "", "15 秒温湿度采样的时间闸门。"),
+            L(F.butler, "主循环", "check_schedules", 1196, "", "5 秒一次的闹钟检查，整条链路的定时心跳。")
+          ] },
+        { f: 5, t: 3, k: "gate", imp: 3, h: "到点判定：分钟相等 + 周期命中 + 同分钟防重入",
+          ep: "it.enabled && it.time == cur_hhmm && it.last_fired != fkey && matches_day_rule",
+          plain: "拿北京时间的「年-月-日 时:分」拼成 fkey，逐条日程比四个条件：开着、时间字符串和当前分钟**完全相等**、上次触发不是这一分钟、日期周期规则通过。四个都真才响。**这是精确相等，没有补触发窗口**。",
+          trigger: "主循环每 5 秒调一次 check_schedules()。",
+          gate: "「it.time == cur_hhmm」必须字符串完全相等；fkey 形如「2026-12-07 20:30」，同一分钟内重复调用被 last_fired 拦住。",
+          state: "命中即写 last_fired=fkey；**repeat == once 时把 enabled 翻成 false**；changed 置真，最后统一 save_schedules()。",
+          fail: "只要这一分钟里主循环一次都没跑（比如被 25 秒的在线问答拖过去），这条日程就**永久错过**，last_fired 不写、没有任何补偿逻辑。",
+          loc: L(F.butler, "check_schedules", "check_schedules", 466, "", "闹钟总判定：逐条比对四个条件，命中后改状态并触发响铃、弹窗和推送。"),
+          locs: [
+            L(F.butler, "check_schedules", "cur_hhmm", 469, "", "用 localtime() 拼出当前分钟字符串，判断粒度就是「分钟」。"),
+            L(F.butler, "matches_day_rule", "matches_day_rule", 328, "", "把复杂周期规则翻译成今天该不该响的布尔值。"),
+            L(F.butler, "check_schedules", "last_fired", 476, "", "写入本分钟标记，是唯一的幂等键。")
+          ],
+          drill: "engine" },
+        { f: 3, t: 5, k: "cb", imp: 3, h: "触发动作：响铃 + 弹窗 + Webhook + 回写磁盘",
+          ep: "active_alarm / play_alarm_melody / send_webhook_notify / save_schedules",
+          plain: "一旦判定到点，先把 last_fired 和 enabled 改好，再把这条日程塞进全局 active_alarm，接着播一段六音符闹铃、给配好的飞书/钉钉 Webhook 推一条消息，最后把整个日程表再写回 /flash。**所有动作都在同一次循环里同步做完**。",
+          trigger: "check_schedules 的四个条件全部命中。",
+          gate: "Webhook 为空则 send_webhook_notify 直接 return nil；「config.buzzer_muted」为真则整段旋律跳过。",
+          state: "last_fired=fkey；once 的 enabled=false；active_alarm={id,time,title,fired_at}；changed=true 时再次 FS.write。",
+          fail: "Webhook 的 http_post 包在「catch (e) {}」里，推不出去不影响响铃；**同一分钟多条日程同时命中时 active_alarm 会被后一条覆盖**，弹窗只显示最后一条。",
+          loc: L(F.butler, "check_schedules", "active_alarm", 479, "", "把当前提醒记成全局弹窗对象，网页轮询 /api/state 时据此显示横幅。"),
+          locs: [
+            L(F.butler, "play_alarm_melody", "play_alarm_melody", 481, "", "播六音符提示旋律，真机上每个音符都带同步 delay。"),
+            L(F.butler, "send_webhook_notify", "send_webhook_notify", 452, "", "同时拼飞书和钉钉两种 JSON 格式往外推，失败静默。"),
+            L(F.butler, "check_schedules", "save_schedules", 485, "", "只要本轮有变化，就把 last_fired / enabled 回写到 /flash。")
+          ] },
+        { f: 4, t: 0, k: "db", imp: 1, h: "网页每 5 秒轮询 /api/state 把提醒弹出来",
+          ep: "setInterval(refreshState,5000) → GET /api/state",
+          plain: "网页不跟板子保持长连接，而是每 5 秒问一次 /api/state。板子把环境、历史曲线、日程条数、是否在线、空闲堆和 active_alarm 一起打包回 JSON，前端看到 active_alarm 有值就把橙色横幅显示出来。",
+          trigger: "页面加载即调一次，之后每 5000 毫秒轮询。",
+          gate: "「if(d.active_alarm){ 显示横幅 }else{ 隐藏 }」。",
+          state: "只读，不改板端任何状态；横幅文案取 active_alarm.time 与 title。",
+          fail: "「.catch(()=>{})」——网络断了页面静默保持上一帧，不提示。",
+          loc: L(F.butler, "BUTLER_HTML", "refreshState", 929, "", "前端每 5 秒拉一次综合状态，刷新四项指标卡、曲线和提醒横幅。"),
+          locs: [
+            L(F.butler, "handle_request", "GET /api/state", 1026, "", "板端组装状态字典：时间、芯片、堆、VFS、AI 模式、环境、历史、日程数、active_alarm。"),
+            L(F.butler, "handle_request", "active_alarm", 1048, "", "把当前响铃中的提醒对象塞进状态响应，是网页弹窗的唯一数据来源。")
+          ],
+          drill: "webapi" },
+        { f: 0, t: 1, k: "call", imp: 1, h: "点「知道了」只清弹窗，不动日程本身",
+          ep: "POST /api/alarm/dismiss → active_alarm = nil",
+          plain: "用户点横幅上的按钮，前端 POST 一下，板子把 active_alarm 置空，横幅下次轮询就消失。**日程的 last_fired 和 enabled 一个都不回滚**，这是对的：同一分钟不会二次响。",
+          trigger: "点击横幅「知道了」按钮。",
+          gate: "无校验，任意来源的请求都能清弹窗。",
+          state: "active_alarm: {...} → nil；其余日程字段保持不变。",
+          fail: "接口固定回 {ok:true}，没有失败分支。",
+          loc: L(F.butler, "BUTLER_HTML", "dismissAlarm", 947, "", "前端点按钮后发一个空 POST，然后立刻刷新一次状态。"),
+          locs: [
+            L(F.butler, "handle_request", "active_alarm", 1107, "", "板端把全局弹窗对象清空，日程状态不受影响。")
+          ] },
+        { f: 1, t: 5, k: "fail", imp: 3, h: "走读发现：25 秒同步大模型请求会跨分钟阻塞，闹钟可能永久漏响",
+          ep: "http_post(...,25000) 占住 while true → cur_hhmm 精确相等被跳过",
+          plain: "在线问答走的是**同步** http_post，最长 25 秒；这期间主循环停在 handle_request 里，5 秒的闹钟检查和 15 秒的采样都跑不了。多个客户端排队或网络重试时很容易跨过一整分钟，而 check_schedules 用的是「it.time == cur_hhmm」精确相等、**没有补触发窗口**，这一分钟的提醒就此永久丢失。这不是猜测，是 :795 与 :475 两行代码叠加出来的必然结果。",
+          trigger: "任意一次在线 /api/chat 请求（尤其超时或网络慢）。",
+          gate: "主循环是单线程；accept(120) 之外没有任何并发或队列；http_post 超时上限 25000ms。",
+          state: "被跳过的日程 last_fired 仍为空串、enabled 仍为 true，但下一分钟再比较时不相等，永远等不到。",
+          fail: "无任何日志、无重试、无补触发；用户只会在第二天发现「昨天那条没响」。",
+          loc: L(F.butler, "ask_butler_ai", "http_post", 795, "25 秒超时", "同步 HTTPS 调用的阻塞点，整个主循环在这里停住直到返回或超时。"),
+          locs: [
+            L(F.net, "f_http_post", "f_http_post", 243, "", "C 侧的 http_post 实现，最终落到同步的 l_hal_http_post。"),
+            L(F.butler, "check_schedules", "cur_hhmm", 469, "", "精确到分钟的判定，被跨分钟后没有任何补偿。"),
+            L(F.butler, "主循环", "check_schedules", 1194, "", "5 秒检查闸门，被长请求拖过时这一轮直接跳过。")
+          ],
+          drill: "next" }
+      ]
+    },
+    birth: {
+      title: "日程出生：五个入口，同一个写入口",
+      lanes: [LANES.web, LANES.http, LANES.ai, LANES.sched, LANES.fs],
+      events: [
+        { f: 0, t: 1, k: "call", imp: 1, h: "入口① 网页表单 POST /api/schedules/add",
+          ep: "addSched() → JSON.parse(body) → add_schedule",
+          plain: "日程页签里填时间、内容、重复类型，点「添加提醒」，前端把四个字段 POST 过来，板端解析 JSON 后直接交给 add_schedule。**前端非空校验只查标题，其余全靠板端 throw**。",
+          trigger: "点击「添加提醒」按钮；monthly/weekly 时 sDay 输入框才显示。",
+          gate: "前端「if(!title){alert('请输入提醒内容');return;}」；板端四道校验见主链路第 6 步。",
+          state: "校验通过 → schedules +1 + FS.write；失败 → 只回 {ok:false, error}，内存不动。",
+          fail: "「catch (e) { send_http(..., {ok:false,error:str(e)}) }」，前端 alert(d.error)。",
+          loc: L(F.butler, "handle_request", "add_schedule", 1076, "", "网页表单的落库入口，把 body 里的四个字段交给统一写入口。", "路由 :1076 / 调用 :1079"),
+          locs: [
+            L(F.butler, "BUTLER_HTML", "addSched", 956, "", "前端读取四个输入控件，POST 成功后清空标题并刷新列表。")
+          ] },
+        { f: 2, t: 3, k: "call", imp: 2, h: "入口② 离线一句话解析",
+          ep: "ask_butler_ai → parse_cn_schedule → add_schedule",
+          plain: "没配 API Key 时，用户说「每天晚上8点半提醒我吃药」，板子自己抠出 20:30 + daily + 标题「吃药」，立刻建日程并「play_short_beep()」响一声，回复里带上「好的！已为您创建待办提醒：」。",
+          trigger: "离线模式且问句命中提醒类关键词，parse_cn_schedule 返回非 nil。",
+          gate: "「if intent != nil」才建；解析不出时刻也没有周期词时返回 nil，改为播报日程清单。",
+          state: "schedules +1、next_sched_id +1、/flash 覆盖写；created 数组带回一条给前端显示「✅ 已自动写入日程表」。",
+          fail: "catch 里回「创建日程失败: 」+ 异常文本，不会静默。",
+          loc: L(F.butler, "ask_butler_ai", "add_schedule", 753, "", "离线分支的落库调用点，解析成功即建日程并播短提示音。", "离线建日程 :753"),
+          locs: [
+            L(F.butler, "parse_cn_schedule", "parse_cn_schedule", 570, "", "把中文一句话拆成四要素的解析器。")
+          ] },
+        { f: 2, t: 3, k: "cb", imp: 2, h: "入口③ 在线大模型回复里的 ACTION 标签",
+          ep: "parse_and_exec_actions(raw_reply) → add_schedule",
+          plain: "配了 Key 时，板子要求模型在回复末尾附「[ACTION:ADD_SCHEDULE|09:00|计算个人账目|monthly|28]」。扫描器按竖线切字段，够三段就建日程，标签可以有多条，逐条依次落库。",
+          trigger: "在线 http_post 成功、choices 非空、回复含合法标签。",
+          gate: "「len(parts) >= 3 and trim(parts[0]) == ADD_SCHEDULE」；repeat 省略默认 once，day_rule 省略为空串。",
+          state: "每条合法标签让 schedules +1 并写盘；clean_reply 会把 [ACTION:] 之后的文字裁掉，避免用户看见标签。",
+          fail: "单条标签非法时「catch (e) {}」**完全静默**，模型说已记下但库里没有。",
+          loc: L(F.butler, "parse_and_exec_actions", "parse_and_exec_actions", 706, "", "扫描回复里的所有 ACTION 标签，逐条转成 add_schedule 调用。"),
+          locs: [
+            L(F.butler, "ask_butler_ai", "parse_and_exec_actions", 810, "", "在线分支调用扫描器的位置，紧接在 JSON 解析之后。")
+          ] },
+        { f: 2, t: 3, k: "gate", imp: 2, h: "入口④ 模型漏写标签时的本地兜底",
+          ep: "len(created)==0 && 含提醒/待办/闹钟 → parse_cn_schedule",
+          plain: "大模型偶尔忘了附标签，但用户明明说了「提醒我…」。板子发现一条都没创建、且问句里有「提醒 / 待办 / 闹钟」，就再用本地中文解析器补一次，尽量不让指令落空。",
+          trigger: "在线回复解析出的 created 长度为 0，且问句命中三个关键词之一。",
+          gate: "「if len(created) == 0 and (contains(q,'提醒') or contains(q,'待办') or contains(q,'闹钟'))」。",
+          state: "兜底成功则 schedules +1；随后「if len(created) > 0 { play_short_beep(); }」统一响一声。",
+          fail: "兜底的 add_schedule 也包在「catch (e) {}」里，失败同样静默。",
+          loc: L(F.butler, "ask_butler_ai", "parse_cn_schedule", 813, "", "在线漏标签时的本地兜底解析，防止用户指令被模型吞掉。", "兜底调用 :813"),
+          locs: [
+            L(F.butler, "ask_butler_ai", "created", 812, "", "判断本轮是否一条日程都没建出来，决定是否启用兜底。")
+          ] },
+        { f: 3, t: 4, k: "db", imp: 1, h: "入口⑤ 首次启动内置的 08:30 示例日程",
+          ep: "load_schedules(): len(schedules)==0 → push 晨间播报",
+          plain: "如果 /flash/schedules.json 不存在或读出来是空数组，板子会自作主张塞一条「每天 08:30 晨间温湿度播报与日程检查」并写盘，好让用户第一次打开就有东西看。",
+          trigger: "load_schedules() 执行完且 len(schedules) == 0。",
+          gate: "只在空表时触发；文件存在但 JSON.parse 抛错时会先 schedules=[]，于是也会触发。",
+          state: "schedules 从 0 变 1、next_sched_id 从 1 变 2、写一次 /flash/schedules.json。",
+          fail: "写盘同样「try { FS.write(...) } catch (e) {}」，失败静默。",
+          loc: L(F.butler, "load_schedules", "schedules", 377, "", "空表时内置一条每天 08:30 的示例日程，保证首次启动的看板不空。"),
+          locs: [
+            L(F.butler, "load_schedules", "FS.write", 383, "", "把内置示例写盘，以后重启就不会再重复塞入。")
+          ] }
+      ]
+    },
+    engine: {
+      title: "下钻：复杂周期规则到底怎么判",
+      lanes: [LANES.sched, LANES.drv, LANES.test],
+      events: [
+        { f: 0, t: 0, k: "gate", imp: 3, h: "第一关：分钟精确相等 + last_fired 幂等",
+          ep: "it.time == cur_hhmm && it.last_fired != fkey",
+          plain: "主程序和驱动用的是同一套思路：先把北京时间拼成「YYYY-MM-DD HH:MM」当 fkey，只有日程的 time 字符串和当前分钟完全一样、而且 last_fired 不是这个 fkey，才继续判周期。**这就是唯一的防重入机制**，一天里同一个分钟只会响一次。",
+          trigger: "check_schedules() / Scheduler.tick() 每轮遍历。",
+          gate: "「it.enabled」必须为真；cur_wd 由「lt.weekday == 0 ? 7 : lt.weekday」把 C 的 0=周日映射成 1..7。",
+          state: "命中后 last_fired 立刻写成本分钟 fkey；once 的 enabled 同步置 false。",
+          fail: "扫描窗口只有「当前这一分钟」，跨分钟即错过，没有补触发。",
+          loc: L(F.butler, "check_schedules", "last_fired", 476, "", "写幂等键：本分钟已响过就不会再响第二次。"),
+          locs: [
+            L(F.sched, "Scheduler.tick", "tick", 277, "", "驱动侧等价实现，额外接受 now_ts 参数，方便测试注入任意时间。"),
+            L(F.sched, "Scheduler.tick", "last_fired", 288, "", "驱动侧的同一组四个条件，逻辑与主程序逐字对应。")
+          ] },
+        { f: 0, t: 0, k: "gate", imp: 2, h: "第二关：daily / workday / weekend / weekly",
+          ep: "cur_wd ∈ 1..5 / 6..7 / day_rule 相等",
+          plain: "daily 无条件真；workday 只要周一到周五；weekend 只要周六周日；weekly 把 day_rule（1~7）和今天星期比对。**weekly 的 day_rule 为空时直接返回 true**，等于退化成每天。",
+          trigger: "第一关通过后进入 matches_day_rule。",
+          gate: "「if rep == 'weekly' { if len(dr) == 0 { return true; } ... }」。",
+          state: "只读判断，不改状态。",
+          fail: "非法 day_rule（比如 9）会导致 weekly 永不触发，add_schedule 已提前拦过。",
+          loc: L(F.butler, "matches_day_rule", "matches_day_rule", 328, "", "周期分支派发：先处理 daily / workday / weekend / weekly，再进 monthly。"),
+          locs: [
+            L(F.sched, "matches_day_rule", "matches_day_rule", 110, "", "驱动侧同一套分支，注释写明了 C weekday 0=周日的映射。"),
+            L(F.test29, "tests/29", "fired_sat", 93, "", "测试断言：周六 08:30 只触发每日那条，工作日那条不触发。")
+          ] },
+        { f: 0, t: 0, k: "gate", imp: 3, h: "第三关：monthly 的四种写法",
+          ep: "N号 / L / L1~L7 / NWX",
+          plain: "每月规则有四种：纯数字「28」比日期；「L」比是否等于当月天数；「L4」要求今天是周四且「lt.day + 7 > dim」（再加一周就出本月，说明是最后一个周四）；「1W1」用「floor((lt.day-1)/7)+1」算出今天是本月第几个周一再比。**闰年天数由 days_in_month 现算**。",
+          trigger: "rep == monthly 且 day_rule 非空。",
+          gate: "add_schedule 先经 validate_monthly_rule 规范化：1~31、L、L1~L7、1W1~5W7，其余 throw。",
+          state: "只读判断；命中后由外层写 last_fired。",
+          fail: "「每月 31 号」在小月自然永不触发，代码没有做「顺延到月末」的处理。",
+          loc: L(F.butler, "matches_day_rule", "monthly", 340, "", "monthly 分支：按字符串长度和首字符区分 L / L4 / 1W1 / 纯数字四种规则。"),
+          locs: [
+            L(F.butler, "days_in_month", "days_in_month", 276, "", "按闰年规则算当月天数，L 与 L4 都依赖它。"),
+            L(F.butler, "validate_monthly_rule", "validate_monthly_rule", 285, "", "写入前把用户输入的规则规范化并挡掉非法值。"),
+            L(F.sched, "matches_day_rule", "cur_nth", 138, "", "驱动侧「第 N 个周几」的算法，与主程序 :351 完全一致。")
+          ] },
+        { f: 0, t: 0, k: "gate", imp: 1, h: "第四关：once 的指定日期",
+          ep: "day_rule == cur_date 或空串恒真",
+          plain: "单次日程如果带了「YYYY-MM-DD」（比如「明天」解析出来的日期），必须和今天的日期字符串完全相等才响；没带日期就恒真，第一次到点就响并自动关掉。",
+          trigger: "rep 不属于前面任何周期。",
+          gate: "「if len(dr) > 0 { return dr == cur_date; } return true;」。",
+          state: "触发后 enabled 置 false，这是单次的终态。",
+          fail: "日期格式由 parse_cn_schedule 生成，若用户手写非法格式则永不触发且无提示。",
+          loc: L(F.butler, "matches_day_rule", "cur_date", 357, "", "单次日程的日期精确匹配，也是这条函数的兜底分支。"),
+          locs: [
+            L(F.butler, "parse_cn_schedule", "localtime", 677, "", "「明天」用 time()+86400 算出 YYYY-MM-DD 写进 day_rule。")
+          ] },
+        { f: 2, t: 1, k: "db", imp: 2, h: "测试怎么证明日历是对的",
+          ep: "make_time(2026,12,31,9,0,0) → tick 断言",
+          plain: "测试用 make_time 造出确定时间戳喂给 Scheduler.tick，专门挑了 2026-12-24（周四但不是最后一个）、2026-12-31（最后一个周四）、2026-11-26（30 天月的最后一个周四）、2026-12-07 / 14（第一个与第二个周一）来卡边界。**这套可注入时间的能力只存在于驱动里，主程序的 check_schedules 没有**。",
+          trigger: "运行 tests/29_smart_butler.l。",
+          gate: "「assert(len(sc2.tick(nil, make_time(...))) == 0, '2026-12-24 不是最后一个周四, 不应触发')」。",
+          state: "测试文件 /flash/test_butler_sched.json 用完即 FS.remove。",
+          fail: "断言失败 print「[断言失败]」并 exit(1)。",
+          loc: L(F.test29, "tests/29", "fired_l4", 64, "", "断言 2026-12-31 必须触发「整理月度总结」，这是 L4 规则最关键的边界用例。"),
+          locs: [
+            L(F.test29, "tests/29", "fired_1w1", 71, "", "断言 12-07 触发、12-14 不触发，验证 1W1 的「第几个」算法。"),
+            L(F.sched, "Scheduler.tick", "now_ts", 278, "", "驱动允许传入 now_ts，测试才能脱离真实时钟做日历断言。")
+          ] }
+      ]
+    },
+    webapi: {
+      title: "下钻：8080 端口暴露的 HTTP 面",
+      lanes: [LANES.web, LANES.http, LANES.fs, LANES.loop],
+      events: [
+        { f: 0, t: 1, k: "call", imp: 1, h: "先拼包再路由：Content-Length + 48KB 上限",
+          ep: "read_full_http_request → handle_request",
+          plain: "板子先收 2048 字节，找到「\\r\\n\\r\\n」后读 Content-Length，不够就再 recv 最多 20 次补包，然后只取首行做 contains 匹配路由，body 从分隔符后开始截。**没有方法白名单、没有路径精确匹配、没有任何鉴权**。",
+          trigger: "srv.accept(120) 拿到一个客户端。",
+          gate: "「if need_total > 49152 { need_total = 49152; }」48KB 单次上限；首行 contains 匹配。",
+          state: "只读请求文本，不改业务状态。",
+          fail: "超长 body 会被截断后仍交给 JSON.parse，抛错由各路由自己的 catch 兜；空请求直接 return nil。",
+          loc: L(F.butler, "read_full_http_request", "read_full_http_request", 981, "", "按 Content-Length 拼完整报文，是所有 HTTP 入口的前置步骤。"),
+          locs: [
+            L(F.butler, "extract_content_length", "extract_content_length", 970, "", "从头里找 content-length: 并解析出整数，找不到按 0 处理。"),
+            L(F.butler, "handle_request", "handle_request", 1009, "", "单函数集中了全部路由，每个分支处理完 return nil。")
+          ] },
+        { f: 1, t: 2, k: "db", imp: 1, h: "GET /api/state：一次打包所有看板数据",
+          ep: "ESP32.info() + FS.info() + env_state + schedules + active_alarm",
+          plain: "状态接口把芯片、空闲堆、VFS 剩余空间、IP、AI 是否在线、温湿度、20 条历史曲线、日程总数/开启数、当前弹窗对象拼成一个大字典回给网页。",
+          trigger: "前端每 5 秒轮询。",
+          gate: "「has_key = (api_key 非空) or contains(api_url,'11434')」，Ollama 也算在线。",
+          state: "只读；sched_enabled 现算一遍遍历计数。",
+          fail: "FS.info() 或 wifi_ip() 若抛错，异常会被主循环的「[L-Butler 安全隔离]」兜住，本次响应为空。",
+          loc: L(F.butler, "handle_request", "GET /api/state", 1026, "", "组装 /api/state 的完整响应体，是网页所有指标卡的数据源。"),
+          locs: [
+            L(F.butler, "handle_request", "has_key", 1033, "", "决定网页上「在线大模型 / 离线演示模式」标签的判定式。")
+          ] },
+        { f: 1, t: 2, k: "fail", imp: 3, h: "配置接口：API Key 明文回传，保存失败仍报成功",
+          ep: "GET /api/config → JSON.stringify(config) / POST /api/config → save_config()",
+          plain: "GET 直接把整个 config 序列化回给浏览器，**里面包含 api_key 原文**，前端还把它填进密码框；POST 则把请求 JSON 里所有非 nil 字段无条件写进 config（不限字段白名单），调完 save_config() 就固定回 {ok:true}。",
+          trigger: "打开「管家设置 & OTA」页签或点击「保存设置到 /flash」。",
+          gate: "「if type(d) == 'map'」才写；逐键「if d[k] != nil { config[k] = d[k]; }」。",
+          state: "config 任意字段被覆盖；/flash/butler_config.json 被重写。",
+          fail: "save_config() 明明返回 true/false，**返回值被丢弃**，写盘失败时 print「[配置] 保存失败:」但接口仍回 {ok:true}，前端显示「✅ 配置已持久化保存至 /flash」。",
+          loc: L(F.butler, "handle_request", "GET /api/config", 1118, "", "无鉴权地把完整配置（含 API Key 明文）返回给任意访问者。"),
+          locs: [
+            L(F.butler, "handle_request", "save_config", 1131, "", "调用保存后不检查返回值，紧接着固定回 ok:true。", "返回值未检查 :1131"),
+            L(F.butler, "save_config", "save_config", 93, "", "真正写盘的函数，失败时打印日志并 return false，但调用方不看。")
+          ] },
+        { f: 1, t: 3, k: "fail", imp: 3, h: "POST /api/ota：无鉴权、跳过 CRC、立即热执行任意代码",
+          ep: "OTA.update_from_string(body, 0, true)",
+          plain: "网页文本框里粘任意 L 源码，POST 过来就直接写进 l_script 裸分区并热重载执行。第二个参数 expected_crc 传 0，C 侧「if (expected_crc != 0 && ...)」意味着**不做完整性比对**；第三个参数 auto_exec=true 意味着立刻执行。**同网段任何设备都能完全接管这块板子**。",
+          trigger: "点击「一键无线 OTA 烧录」，或任意构造的 POST 请求。",
+          gate: "无 token、无二次确认、无来源校验；只有前端 JS 的「if(!code.trim())return」空内容拦截。",
+          state: "l_script 分区被覆盖写入；auto_exec 后立即重新加载执行新脚本。",
+          fail: "OTA 抛错时回 {ok:false,error}，但此时分区可能已被部分写入；成功回 {ok:true,bytes,crc32}。",
+          loc: L(F.butler, "handle_request", "update_from_string", 1141, "", "把 POST body 当作新固件脚本直接热更新，是整个 HTTP 面权限最大的入口。", "OTA 入口 :1141 / 调用 :1143"),
+          locs: [
+            L(F.ota, "execute_ota_write", "expected_crc", 103, "", "C 侧只在 expected_crc != 0 时才比对 CRC32，传 0 等于关闭校验。"),
+            L(F.ota, "execute_ota_write", "auto_exec", 114, "", "auto_exec 为真时写完立即热重载执行新脚本。"),
+            L(F.ota, "m_ota_update_from_string", "m_ota_update_from_string", 198, "", "update_from_string 的 C 实现入口，参数默认 expected_crc=0 / auto_exec=true。")
+          ],
+          drill: "next" },
+        { f: 1, t: 3, k: "call", imp: 2, h: "POST /api/restart：回包后软重启",
+          ep: "client.close() → sleep(0.3) → ESP32.restart()",
+          plain: "网页右上角「🔄 重启」按钮：板子先回一个 ok，再主动关掉这个连接、等 0.3 秒让数据发完，然后调 ESP32.restart() 重启。同样没有任何鉴权。",
+          trigger: "前端 confirm 确认后发 POST。",
+          gate: "只有浏览器端的 confirm 弹窗，服务端不校验。",
+          state: "设备重启，内存中 chat_history / env_history / active_alarm 全部丢失；/flash 里的配置和日程保留。",
+          fail: "重启过程中正在进行的其他请求会被直接掐断。",
+          loc: L(F.butler, "handle_request", "restart", 1154, "", "软重启调用点，回包 + 关连接 + 0.3 秒缓冲之后执行。", "重启调用 :1154"),
+          locs: [
+            L(F.butler, "BUTLER_HTML", "doRestart", 964, "", "前端 confirm 后发 POST，没有携带任何凭据。")
+          ] },
+        { f: 1, t: 1, k: "fail", imp: 1, h: "兜底 404：固定 9 字节 Not Found",
+          ep: "HTTP/1.1 404 Not Found",
+          plain: "首行没匹配上任何 contains 分支，就直接手写一段 404 报文发回去，固定 Content-Length: 9。所有接口都只回 200 或这个 404，没有 405 / 400 / 401。",
+          trigger: "未知路径或未知方法。",
+          gate: "所有前置 if 都没命中。",
+          state: "无。",
+          fail: "由于路由用 contains 而非精确比较，形如「/api/schedules/addX」也会被 add 分支接走。",
+          loc: L(F.butler, "handle_request", "404", 1158, "", "所有未匹配请求的固定兜底响应。") }
+      ]
+    },
+    drift: {
+      title: "下钻：跑在板上的代码，和被测的代码不是同一份",
+      lanes: [LANES.app, LANES.drv, LANES.test, LANES.doc],
+      events: [
+        { f: 0, t: 1, k: "fail", imp: 3, h: "日程引擎被完整复制了两遍",
+          ep: "smart_butler.l:262-359 ≈ Scheduler.l:39-149 / 198-301",
+          plain: "pad2、days_in_month、normalize_hhmm、validate_monthly_rule、format_repeat_label、matches_day_rule、check_schedules 这一整套，主程序在 :262-486 内联重写了一份，drivers/Scheduler.l 里又有一份对象化实现。**smart_butler.l 顶部只 import 了 fs / json / ota，没有 import 任何 drivers 模块**。",
+          trigger: "读源码即可确认，不是推测：主程序 :17-19 三行 import。",
+          gate: "两处拒识文案已经不同：主程序「时间格式无效, 需为 24 小时制 HH:MM (如 09:00 或 20:30)」，驱动「时间格式错误, 请使用 24 小时制 HH:MM (例如 09:00 或 20:00)」。",
+          state: "主程序用全局 schedules/next_sched_id；驱动用 sched.items/sched.next_id。写盘失败时主程序静默吞、驱动会 print 并 return false。",
+          fail: "任何一边修 bug 另一边不会自动同步；**测试全绿只能证明驱动对，不能证明板端跑的那份对**。",
+          loc: L(F.butler, "smart_butler", "import", 17, "", "主程序顶部的三行 import 只有 fs / json / ota，是「双份实现」最直接的证据。"),
+          locs: [
+            L(F.butler, "matches_day_rule", "matches_day_rule", 328, "", "主程序内联的周期判定，与驱动逐行对应但独立维护。"),
+            L(F.sched, "create_scheduler", "create_scheduler", 151, "", "驱动侧的对象化日程引擎，自带 load/save/add/tick。"),
+            L(F.sched, "Scheduler.add", "add", 198, "", "驱动侧写入口，校验逻辑与主程序 add_schedule 重复。")
+          ] },
+        { f: 0, t: 1, k: "fail", imp: 3, h: "LLM 中文解析器也被复制了两遍",
+          ep: "smart_butler.l:495-729 ≈ LLM.l:43-109 / 113-351 / 378-423",
+          plain: "数字读取、extract_cn_time、八组周期关键词匹配、停用词清洗、ACTION 标签解析、离线应答——主程序 :495-833 全写了一遍，LLM.l 里另有一套 parse_cn_schedule_intent / parse_butler_actions / offline_smart_reply / create_llm。连「每月最后一个周四」的关键词数组都是两份。",
+          trigger: "对比两个文件的函数清单即可确认。",
+          gate: "离线应答架构不同：LLM.l 只返回 actions 让调用方决定怎么落库；主程序直接在 ask_butler_ai 里 add_schedule。",
+          state: "主程序 chat_history 固定留 8 条；LLM.l 的 max_history 可配（默认 6 轮 = 12 条）。",
+          fail: "最近三次提交（bd1e828 / f342490）都是同步改两份文件，说明这份重复已经开始产生维护成本。",
+          loc: L(F.butler, "parse_cn_schedule", "parse_cn_schedule", 570, "", "主程序内联版中文日程解析器。"),
+          locs: [
+            L(F.llm, "parse_cn_schedule_intent", "parse_cn_schedule_intent", 179, "", "驱动版中文日程解析器，八组关键词优先级与主程序一致但独立维护。"),
+            L(F.llm, "parse_butler_actions", "parse_butler_actions", 78, "", "驱动版 ACTION 标签解析器，主程序对应 parse_and_exec_actions。"),
+            L(F.llm, "create_llm", "create_llm", 426, "", "驱动版大模型客户端对象，主程序完全没有使用它。")
+          ] },
+        { f: 0, t: 1, k: "fail", imp: 1, h: "蜂鸣器也是两套",
+          ep: "smart_butler.l:108-142 ≈ Buzzer.l:7-121",
+          plain: "主程序用全局 buzzer_pwm + 三个函数（buzzer_tone / play_alarm_melody / play_short_beep）实现提示音；Buzzer.l 有完整音阶表、静音开关、四种旋律和 PC 仿真延时缩短。主程序只保留了静音判断和一段固定旋律。",
+          trigger: "PWM(config.buzzer_pin, 2000, 0) 初始化。",
+          gate: "两边都判 muted；主程序「ESP32.delay_ms(is_hw ? dur_ms : 5)」把 PC 延时压到 5ms，驱动压到 10ms。",
+          state: "无持久化状态。",
+          fail: "Buzzer.l 的 play_alert 环境超限告警音能力在主程序里没有用上：sample_environment 只写了 alert 文本，没播告警音。",
+          loc: L(F.butler, "smart_butler", "buzzer_tone", 117, "", "主程序内联的蜂鸣器单音函数。"),
+          locs: [
+            L(F.buzzer, "create_buzzer", "create_buzzer", 13, "", "驱动版蜂鸣器对象，带音阶表和四种旋律。"),
+            L(F.buzzer, "Buzzer.play_alarm", "play_alarm", 105, "", "驱动版闹钟旋律，与主程序 play_alarm_melody 是两套音符表。")
+          ] },
+        { f: 2, t: 2, k: "db", imp: 3, h: "回归测试只覆盖驱动，没覆盖板端主程序",
+          ep: "tests/29_smart_butler.l:5-7 + runner.l:47",
+          plain: "29 号用例开头 import 了 Buzzer / Scheduler / LLM 三个驱动，后面 160 行全在测这三个模块；**从来没有 import 或启动 smart_butler.l**。runner.l 也只登记到 29 号。也就是说主程序最近两次大改（+281 / +215 行）没有任何自动化回归保护。",
+          trigger: "运行 l tests/runner.l。",
+          gate: "assert 失败即 print「[断言失败]」+ exit(1)。",
+          state: "只写 /flash/test_butler_sched.json，用完 FS.remove。",
+          fail: "HTTP 路由、check_schedules、在线 http_post 阻塞、/api/ota 鉴权、active_alarm 覆盖等真实运行路径全部零覆盖。",
+          loc: L(F.test29, "tests/29", "Buzzer", 5, "", "测试只引入三个 drivers 模块，从这里就能看出被测对象不是主程序。"),
+          locs: [
+            L(F.test29, "tests/29", "Scheduler", 6, "", "驱动版日程引擎的导入。"),
+            L(F.test29, "tests/29", "LLM", 7, "", "驱动版大模型客户端的导入。"),
+            L(F.runner, "runner", "29_smart_butler.l", 47, "", "回归矩阵最后一项，全库 29 个用例里没有主程序级用例。")
+          ] },
+        { f: 3, t: 3, k: "fail", imp: 2, h: "文档与代码已经对不上（需复核的四处）",
+          ep: "README / docs/改进.md / runner 注释",
+          plain: "走读时记下四处「文档说 A、代码是 B」：examples/README.md 说主程序基于 LLM/Scheduler 驱动（实际没 import）；drivers/README.md 说 Scheduler 只支持「单次/每日」（实际四种复杂周期）；runner.l 顶部注释还写 [01-26]（实际 29 项）；docs/改进.md 仍写「当前阶段 M1–M8」（表格里 M9~M15 都已打勾）。",
+          trigger: "按 skill 规则，文档与代码冲突时以代码为准，此处登记为待复核项。",
+          gate: "四处都能直接按行号核对。",
+          state: "文档状态滞后，不影响运行，但会误导下一个接手的人。",
+          fail: "docs/待办.md 的 P3 里 FS / MQTT 仍标 [-]，而同文件 Done 区已打 [x]，文档自身也互相矛盾。",
+          loc: L(F.exReadme, "examples/README", "smart_butler", 55, "", "示例索引把主程序描述成基于 LLM / Scheduler 驱动，与源码 import 不符。"),
+          locs: [
+            L(F.drvReadme, "drivers/README", "Scheduler", 17, "", "驱动说明仍写「单次/每日重复」，落后于已支持的 monthly / workday / weekly。"),
+            L(F.runner, "runner", "01-26", 3, "", "运行器头部注释仍写比对 [01-26]，实际清单到 29。"),
+            L(F.improve, "docs/改进.md", "M1", 115, "", "仍称当前阶段是 M1–M8，而同文件里程碑表 M9~M15 已全部完成。")
+          ] }
+      ]
+    },
+    next: {
+      title: "下一步该做什么：按代码证据排的优先级",
+      lanes: [LANES.app, LANES.http, LANES.sched, LANES.test, LANES.doc],
+      events: [
+        { f: 1, t: 1, k: "fail", imp: 3, h: "P0-1 先把 8080 端口的安全口子收掉",
+          ep: ":28-29 / :1118-1119 / :1131-1133 / :1141-1149",
+          plain: "三件事一起做：把 :28-29 硬编码在源码里的真实 WiFi 凭据（此处不复述具体值）移进 /flash 配置并立刻改密；给所有 /api/* 加一个 token 或至少限制来源，特别是 /api/ota 要加二次确认 + 传真实 CRC（别再传 0）；GET /api/config 不要把 api_key 原文回给浏览器，改成掩码；POST /api/config 要检查 save_config() 的返回值再回 ok。",
+          trigger: "这是发布到真实局域网之前必须先做的，不需要新功能开发。",
+          gate: "逐字看当前代码：「OTA.update_from_string(body, 0, true)」中 0 = 跳过 CRC 校验、true = 立即热执行；C 侧 :103 确认「expected_crc != 0」才比对。",
+          state: "目标状态：无凭据入库、无匿名写固件、无明文 Key 回传、保存失败能如实报错。",
+          fail: "不做的后果：同网段任意设备可读 API Key、可推送任意 L 代码完全接管板子、可远程重启。",
+          loc: L(F.butler, "handle_request", "update_from_string", 1141, "", "最高风险的入口，建议优先加鉴权并要求 expected_crc 非 0。", "OTA 入口 :1141"),
+          locs: [
+            L(F.butler, "handle_request", "GET /api/config", 1118, "", "改造成只回非敏感字段或 api_key 掩码。"),
+            L(F.butler, "handle_request", "save_config", 1131, "", "把 save_config() 的 bool 返回值接进响应。"),
+            L(F.butler, "smart_butler", "CONFIG_WIFI", 28, "", "硬编码的真实 WiFi 凭据，需移出源码并轮换。")
+          ] },
+        { f: 0, t: 2, k: "fail", imp: 3, h: "P0-2 修闹钟漏触发：解耦长请求 + 加补触发窗口",
+          ep: ":795 / :475 / :1194",
+          plain: "两条改法任选其一或都做：① 把 check_schedules 的「it.time == cur_hhmm」改成「本次循环覆盖的时间区间内是否跨过该分钟」，用 last_fired 按「日期+HH:MM」做幂等，即使被阻塞 25 秒也能补响；② 把在线 http_post 从主循环里挪出去（缩短超时到 5~8 秒、或做成请求队列/独立任务），别让一次 AI 问答卡住 5 秒心跳。顺手把 active_alarm 改成队列，避免多条同时到点只显示最后一条。",
+          trigger: "用户会在真机上遇到「昨天那条没响」，这是可复现的必现路径。",
+          gate: "当前 :475 是四个条件与运算，其中时间条件是字符串**完全相等**；:1194 是 5 秒闸门，被长请求拖过时这一轮直接跳过。",
+          state: "目标状态：last_fired 仍按分钟幂等，但判定允许「补触发」；主循环单次阻塞上限小于 60 秒。",
+          fail: "不改的话，在线 AI 用得越多，漏响概率越高，且没有任何日志可查。",
+          loc: L(F.butler, "check_schedules", "check_schedules", 466, "", "改造点：把精确分钟相等换成带补偿窗口的区间判定。"),
+          locs: [
+            L(F.butler, "ask_butler_ai", "http_post", 795, "", "25 秒同步请求的阻塞源，建议缩短超时或移出主循环。"),
+            L(F.butler, "check_schedules", "active_alarm", 479, "", "同一分钟多条命中会互相覆盖，建议改成待确认队列。")
+          ] },
+        { f: 0, t: 0, k: "gate", imp: 3, h: "P1-1 让主程序真正用上 drivers，删掉重复实现",
+          ep: "smart_butler.l:17-19 → import Scheduler / LLM / Buzzer",
+          plain: "把 :262-486、:495-833、:108-142 三段内联实现换成三个 import，主程序只保留 Web UI、HTTP 路由、环境采样和把各模块粘起来的胶水代码。预计能砍掉约 400 行，更重要的是**让测试覆盖的代码和真机跑的代码变成同一份**。注意驱动与主程序的行为差异要逐项对齐：默认示例日程、写盘失败日志、chat_history 长度、离线应答是否直接落库。",
+          trigger: "建议在 P0 修完后做，属于结构性收敛。",
+          gate: "主程序目前 :17-19 只 import fs / json / ota；Scheduler.l 末尾导出 create/format_repeat，LLM.l 导出 create/parse_actions/parse_schedule，Buzzer.l 导出 create。",
+          state: "目标状态：单一真相源；新增周期规则只改一处。",
+          fail: "直接删会丢能力：Scheduler.l 没有首次启动内置示例，LLM.l 的离线模式只返回 actions，Buzzer.l 没有 ENV 告警联动，这些胶水要显式补回。",
+          loc: L(F.butler, "smart_butler", "import", 17, "", "在这里补三行 import，是去重工作的起点。"),
+          locs: [
+            L(F.sched, "create_scheduler", "Scheduler", 310, "", "驱动导出的入口，主程序可改为 Scheduler.create(SCHED_PATH)。"),
+            L(F.llm, "create_llm", "LLM", 581, "", "驱动导出的入口，主程序可改为 LLM.create(config) 并自行落库 actions。"),
+            L(F.buzzer, "create_buzzer", "Buzzer", 127, "", "驱动导出的入口，可替换主程序的三个内联提示音函数。")
+          ],
+          drill: "drift" },
+        { f: 3, t: 3, k: "db", imp: 2, h: "P1-2 补一条主程序级回归用例（tests/30）",
+          ep: "runner.l:47 之后新增一项",
+          plain: "新增用例覆盖现在完全没测到的路径：/api/schedules/add 的非法时间拒识、/api/state 的字段完整性、跨 25 秒阻塞后的补触发、/api/ota 的鉴权拒绝、save_config 失败时的错误响应。做完后把 runner.l 头部注释 [01-26] 改成实际范围。",
+          trigger: "P0-2 和 P1-1 完成后，需要回归保护防止再漂移。",
+          gate: "现有 runner.l:47 是最后一项；tests/29:5-7 只 import 驱动。",
+          state: "目标状态：30 项用例，主程序路径有自动化断言。",
+          fail: "继续只测驱动的话，下次改主程序仍是「测试全绿但功能坏了」。",
+          loc: L(F.runner, "runner", "29_smart_butler.l", 47, "", "在清单末尾追加 30 号用例，并同步修正第 3 行的注释范围。"),
+          locs: [
+            L(F.test29, "tests/29", "assert", 10, "", "沿用现成的 assert 风格，失败即 exit(1)，便于 runner 精确比对 .out。")
+          ] },
+        { f: 4, t: 0, k: "call", imp: 2, h: "P0-3 把挂了很久的真机连板实测做掉",
+          ep: "docs/待办.md:115-118",
+          plain: "路线图里 P0 唯一没打勾的一项：插上 ESP32 / S3 / C3 / C6，用 l -p 找端口、l -u <COM> 烧录 tests/manual/esp32_hardware_test.l，实测 pin.irq、Timer、看门狗、深度睡眠、64KB 静态堆与 GC 根扫描。同时把 L-Butler 也在真机跑一遍：CST-8 时区、/flash 持久化、PWM 蜂鸣器、SNTP、25 秒 HTTPS 这些 PC 仿真覆盖不到的部分。",
+          trigger: "手上有板子时即可执行，不需要写代码。",
+          gate: "docs/待办.md:109 把「核心闭环与真机验证」列为当前最高优先级；docs/改进.md:102-103 两处 M7 都标「真机实测待做」。",
+          state: "目标状态：把 P0 最后一项打勾，并把实测结果写回文档。",
+          fail: "PC 模拟器全绿不能替代真机：FPU、任务栈大小、静态堆池、I2C 时序都只有上板才暴露。",
+          loc: L(F.todo, "docs/待办.md", "物理开发板", 115, "", "路线图中唯一未完成的 P0 项，明确写了连板烧录命令。"),
+          locs: [
+            L(F.improve, "docs/改进.md", "真机实测", 102, "", "M7 外设中断与静态堆两处都标注「真机实测待做」。")
+          ] },
+        { f: 4, t: 4, k: "db", imp: 1, h: "P2 把四处过时文档对齐代码",
+          ep: "examples/README.md:55 / drivers/README.md:17 / runner.l:3 / docs/改进.md:115",
+          plain: "按走读结果改文案：主程序描述别再写成基于 LLM/Scheduler 驱动（或在 P1-1 完成后就名副其实了）；Scheduler 能力补上 monthly / workday / weekend / weekly；runner 注释改成实际用例范围；docs/改进.md 的「当前阶段」更新到 M15 + Phase 2。顺手清掉 docs/待办.md 里 P3 与 Done 自相矛盾的两个 [-]。",
+          trigger: "P1 收敛完成后一次性做，成本很低。",
+          gate: "四处行号都已核对，属于文档与代码冲突登记项。",
+          state: "目标状态：新人按文档读代码不会被误导。",
+          fail: "不改不影響运行，但会持续制造错误预期。",
+          loc: L(F.exReadme, "examples/README", "smart_butler", 55, "", "示例索引对主程序技术构成的描述。"),
+          locs: [
+            L(F.drvReadme, "drivers/README", "Scheduler", 17, "", "驱动能力清单停留在「单次/每日」。"),
+            L(F.improve, "docs/改进.md", "M1", 115, "", "整体阶段描述仍停在 M1–M8。")
+          ] }
+      ]
+    }
+  };
+
+  var STATES = [
+    ["config ← /flash/butler_config.json", "字段非 nil 才覆盖默认值", "smart_butler.l:75-90 / :103"],
+    ["schedules[] +1、next_sched_id +1", "add_schedule 四道校验通过", "smart_butler.l:411-418"],
+    ["新日程 enabled=true、last_fired=空串", "写入对象的固定初值", "smart_butler.l:413"],
+    ["/flash/schedules.json 被整体覆盖", "add_schedule / check_schedules 有变化 / toggle / remove", "smart_butler.l:387-388"],
+    ["last_fired = YYYY-MM-DD HH:MM", "分钟相等且周期规则命中（唯一幂等键）", "smart_butler.l:475-476"],
+    ["enabled: true → false", "repeat == once 且已触发", "smart_butler.l:477"],
+    ["active_alarm: nil → {...} → nil", "触发时赋值，POST /api/alarm/dismiss 清空", "smart_butler.l:479 / :1107"],
+    ["chat_history 滑窗 ≤ 8 条", "在线大模型问答成功后", "smart_butler.l:825-831"],
+    ["env_history 保留最近 20 条", "每 15 秒采样一次", "smart_butler.l:232-237 / :1189"]
+  ];
+
+  /* ============ 渲染与交互（通用，不要改） ============ */
+  var stack = [{ view: "main", sel: 0 }];
+  var hist = [cloneStack()], hi = 0;
+  function cloneStack() { return stack.map(function (s) { return { view: s.view, sel: s.sel }; }); }
+  function commit() { hist = hist.slice(0, hi + 1); hist.push(cloneStack()); hi = hist.length - 1; }
+  function syncCurrent() { hist[hi] = cloneStack(); }
+  function goBack() { if (hi > 0) { hi--; stack = hist[hi].map(function (s) { return { view: s.view, sel: s.sel }; }); renderAll(); } }
+  function goForward() { if (hi < hist.length - 1) { hi++; stack = hist[hi].map(function (s) { return { view: s.view, sel: s.sel }; }); renderAll(); } }
+  R.addEventListener("keydown", function (e) {
+    if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); goBack(); }
+    else if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); goForward(); }
+  });
+  var nav = R.querySelector("#aw-nav"), head = R.querySelector("#aw-head"),
+      body = R.querySelector("#aw-body"), detail = R.querySelector("#aw-detail"),
+      histBox = R.querySelector("#aw-hist"), announcer = R.querySelector("#aw-announcer");
+
+  var theme = "auto";
+  R.setAttribute("data-theme", theme);
+  function applyThemeButtons() {
+    Array.prototype.forEach.call(R.querySelectorAll("[data-theme-val]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-val") === theme));
+    });
+  }
+  Array.prototype.forEach.call(R.querySelectorAll("[data-theme-val]"), function (b) {
+    b.addEventListener("click", function () {
+      theme = b.getAttribute("data-theme-val");
+      R.setAttribute("data-theme", theme);
+      applyThemeButtons();
+    });
+  });
+  applyThemeButtons();
+
+  var split = R.querySelector("#aw-split"), cols = R.querySelector(".aw-cols");
+  function curWidth() { return parseFloat(getComputedStyle(R).getPropertyValue("--aw-dw")) || 430; }
+  function setWidth(px) {
+    var max = Math.max(320, cols.clientWidth - 380);
+    var w = Math.min(Math.max(px, 300), max);
+    R.style.setProperty("--aw-dw", w + "px");
+    split.setAttribute("aria-valuenow", String(Math.round(w)));
+  }
+  var dragging = false;
+  split.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); dragging = true; split.setAttribute("data-active", "");
+    try { split.setPointerCapture(e.pointerId); } catch (ignored) {}
+  });
+  split.addEventListener("pointermove", function (e) { if (dragging) setWidth(cols.getBoundingClientRect().right - e.clientX - 6); });
+  function endDrag() { dragging = false; split.removeAttribute("data-active"); }
+  split.addEventListener("pointerup", endDrag);
+  split.addEventListener("pointercancel", endDrag);
+  split.addEventListener("dblclick", function () { setWidth(430); });
+  split.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); setWidth(curWidth() + 24); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); setWidth(curWidth() - 24); }
+  });
+
+  function cur() { return stack[stack.length - 1]; }
+  function curView() { return VIEWS[cur().view]; }
+  function curEvent() { return curView().events[cur().sel]; }
+  function absPath(file) { return ROOT + "/" + file; }
+  function ideaUrl(loc) { return "idea://open?file=" + encodeURIComponent(absPath(loc.file)) + "&line=" + loc.line; }
+  function jumpHref(loc, extra) {
+    var cls = "aw-btn" + (extra && extra.primary ? " aw-btn-pri" : "");
+    var label = extra && extra.primary ? "在 IDEA 中打开（主位置）" : "IDEA 打开";
+    if (JUMP_BASE) {
+      return '<a class="' + cls + '" href="' + JUMP_BASE + "/jump?file=" + encodeURIComponent(absPath(loc.file)) + "&line=" + loc.line +
+        '" data-aw-jump="' + esc(absPath(loc.file) + "\t" + loc.line) +
+        '" aria-label="' + esc(label + "：" + loc.method + " 行" + loc.line) + '">' + esc(label) + "</a>";
+    }
+    return '<a class="' + cls + '" href="' + ideaUrl(loc) + '" aria-label="' + esc(label + "：" + loc.method + " 行" + loc.line) + '">' + esc(label) + "</a>";
+  }
+  function mappingOf(ev) {
+    var all = [ev.loc].concat(ev.locs || []);
+    return {
+      view: cur().view, step: cur().sel, title: ev.h,
+      locations: all.map(function (loc, i) {
+        return { order: i + 1, file: loc.file, absPath: absPath(loc.file), class: loc.cls, method: loc.method,
+                 line: loc.line, signature: loc.sig, note: loc.note, ideaUrl: ideaUrl(loc) };
+      })
+    };
+  }
+  function buildFullMap() {
+    var out = { projectRoot: ROOT, template: "review-atlas", views: {} };
+    Object.keys(VIEWS).forEach(function (vk) {
+      out.views[vk] = { title: VIEWS[vk].title, steps: VIEWS[vk].events.map(function (ev, i) {
+        return { step: i, title: ev.h, drill: ev.drill || null,
+          locations: [ev.loc].concat(ev.locs || []).map(function (loc, j) {
+            return { order: j + 1, file: loc.file, absPath: absPath(loc.file), class: loc.cls, method: loc.method,
+                     line: loc.line, signature: loc.sig, note: loc.note, ideaUrl: ideaUrl(loc) };
+          }) };
+      }) };
+    });
+    return out;
+  }
+  window.__AW_CODE_MAP__ = buildFullMap();
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  /* Inline emphasis inside section bodies: **text**, 「quoted」 and 『quoted』 render in the section hue. */
+  function md(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, '<b class="aw-b">$1</b>')
+      .replace(/「([^」]{1,80})」/g, '<em class="aw-q">「$1」</em>')
+      .replace(/『([^』]{1,80})』/g, '<em class="aw-q">『$1』</em>');
+  }
+  var lastMessage = "";
+  function fresh(msg) { if (msg === lastMessage) msg += " "; lastMessage = msg; return msg; }
+  function announce(msg) { announcer.textContent = fresh(msg); }
+
+  function renderNav() {
+    histBox.innerHTML = '<button type="button" class="aw-crumb" data-nav="back" aria-disabled="' + (hi === 0) +
+      '" aria-label="后退（Alt+左方向键）">← 后退</button>' +
+      '<button type="button" class="aw-crumb" data-nav="fwd" aria-disabled="' + (hi === hist.length - 1) +
+      '" aria-label="前进（Alt+右方向键）">前进 →</button>';
+    var html = "";
+    stack.forEach(function (s, i) {
+      if (i > 0) html += '<span class="aw-navsep">▸</span>';
+      html += '<button type="button" class="aw-crumb" data-depth="' + i + '" aria-current="' + (i === stack.length - 1) + '">' +
+        esc(VIEWS[s.view].title) + "</button>";
+    });
+    if (stack.length > 1) html += '<button type="button" class="aw-crumb" data-nav="up">返回上级</button>';
+    html += '<span class="aw-navsep">｜</span>' + ATLAS_TABS.map(function (t) {
+      return '<button type="button" class="aw-crumb" data-goto="' + t.v + '"' +
+        (cur().view === t.v ? ' aria-current="true"' : '') + '>' + esc(t.n) + '</button>';
+    }).join('');
+    nav.innerHTML = html;
+    Array.prototype.forEach.call(nav.querySelectorAll("[data-depth]"), function (b) {
+      b.addEventListener("click", function () { stack = stack.slice(0, Number(b.getAttribute("data-depth")) + 1); commit(); renderAll(); });
+    });
+    Array.prototype.forEach.call(nav.querySelectorAll("[data-goto]"), function (b) {
+      b.addEventListener("click", function () { stack = [{ view: b.getAttribute("data-goto"), sel: 0 }]; commit(); renderAll(); });
+    });
+    Array.prototype.forEach.call(R.querySelectorAll("[data-nav]"), function (b) {
+      b.addEventListener("click", function () {
+        if (b.getAttribute("aria-disabled") === "true") return;
+        var kind = b.getAttribute("data-nav");
+        if (kind === "back") goBack();
+        else if (kind === "fwd") goForward();
+        else if (kind === "up" && stack.length > 1) { stack.pop(); commit(); renderAll(); }
+      });
+    });
+  }
+
+  function renderSeq() {
+    var v = curView(), n = v.lanes.length;
+    head.innerHTML = v.lanes.map(function (l, i) {
+      return '<div class="aw-lane" style="--i:' + i + '"><i style="background:' + l.c + '"></i>' + esc(l.n) + "<small>" + esc(l.g) + "</small></div>";
+    }).join("");
+    head.style.gridTemplateColumns = "repeat(" + n + ",1fr)";
+    body.innerHTML = v.events.map(function (e, i) {
+      var a = Math.min(e.f, e.t), b = Math.max(e.f, e.t), self = e.f === e.t;
+      var drillTag = e.drill ? '<span class="aw-drill">下钻 ▾</span>' : "";
+      return '<li class="aw-row" style="grid-template-columns:repeat(' + n + ',1fr)">' +
+        '<button type="button" class="aw-hit k-' + e.k + (self ? " aw-self" : "") + '" data-i="' + i +
+        '" data-imp="' + (e.imp || 1) + '" style="grid-column:' + (a + 1) + " / " + (b + 2) + ';--i:' + i +
+        '" aria-current="' + (i === cur().sel ? "step" : "false") + '">' +
+        '<b><span class="aw-num">' + (i + 1) + '.</span> ' + (e.t < e.f ? "◀ " : "") + esc(v.lanes[e.f].n) + (self ? " 内部" : " → " + esc(v.lanes[e.t].n)) +
+        "　" + esc(e.h) + drillTag + "</b><span>" + esc(e.ep) + "</span></button></li>";
+    }).join("");
+    Array.prototype.forEach.call(body.querySelectorAll("button[data-i]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var i = Number(btn.getAttribute("data-i"));
+        var ev = v.events[i];
+        if (cur().sel === i && ev.drill) { stack.push({ view: ev.drill, sel: 0 }); commit(); }
+        else { cur().sel = i; syncCurrent(); }
+        renderAll();
+        if (window.matchMedia && window.matchMedia("(max-width: 1079px)").matches) {
+          var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          detail.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+        }
+      });
+    });
+  }
+
+  body.addEventListener("keydown", function (e) {
+    var keys = { ArrowDown: 1, ArrowUp: -1 };
+    var btns = Array.prototype.slice.call(body.querySelectorAll("button[data-i]"));
+    var idx = btns.indexOf(document.activeElement);
+    if (idx < 0) return;
+    var next = null;
+    if (e.key in keys) next = btns[Math.min(btns.length - 1, Math.max(0, idx + keys[e.key]))];
+    else if (e.key === "Home") next = btns[0];
+    else if (e.key === "End") next = btns[btns.length - 1];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+
+  function locRows(loc) {
+    return '<div class="aw-locrow"><dt>文件</dt><dd class="mono">' + esc(loc.file) + "</dd></div>" +
+      '<div class="aw-locrow"><dt>类/文件</dt><dd>' + esc(loc.cls) + "</dd></div>";
+  }
+  function copyControl(targetId, label) {
+    return '<span class="aw-copy"><button type="button" class="aw-btn" command="--copy-json" commandfor="' + targetId +
+      '" aria-label="' + esc(label) + '">复制映射</button><span class="aw-tip" role="status"></span></span>';
+  }
+
+  function renderDetail() {
+    var e = curEvent(), v = curView();
+    var map = mappingOf(e);
+    var all = [e.loc].concat(e.locs || []);
+    var html = '<button type="button" class="aw-btn aw-backlist" data-backlist="1">↑ 回时序列表</button>' +
+      '<h3 class="aw-dtitle">' + (cur().sel + 1) + ". " + esc(e.h) + "</h3>" +
+      '<p class="aw-ddir">' + esc(v.lanes[e.f].n) + (e.f === e.t ? "（内部动作）" : " → " + esc(v.lanes[e.t].n)) + " · " + esc(e.ep) + "</p>";
+    html += '<div class="aw-chain" aria-label="本环节调用顺序">' + all.map(function (loc, i) {
+      return (i ? "<i>→</i>" : "") + '<button type="button" data-chain="' + i + '" style="--i:' + i +
+        '" aria-current="' + (i === 0 ? "true" : "false") + '" title="定位到第' + (i + 1) + '个方法">' +
+        (i + 1) + " " + esc(loc.method) + "</button>";
+    }).join("") + "</div>";
+    html += '<dl class="aw-sec" data-kind="plain"><dt>大白话：这一步在做什么</dt><dd>' + md(e.plain) + "</dd></dl>" +
+      '<dl class="aw-sec" data-kind="trigger"><dt>触发条件</dt><dd>' + md(e.trigger) + "</dd></dl>" +
+      '<dl class="aw-sec" data-kind="gate"><dt>关键判断 / 分支</dt><dd>' + md(e.gate) + "</dd></dl>" +
+      '<dl class="aw-sec" data-kind="state"><dt>状态变化</dt><dd>' + md(e.state) + "</dd></dl>" +
+      '<dl class="aw-sec" data-kind="fail"><dt>失败行为</dt><dd>' + md(e.fail) + "</dd></dl>";
+    all.forEach(function (loc, i) {
+      var id = i === 0 ? "aw-loc-main" : "aw-loc-" + (i - 1);
+      var payload = i === 0 ? map : { view: map.view, step: map.step, title: map.title, locations: [map.locations[i]] };
+      html += '<article class="aw-mcard" id="' + id + '" style="--i:' + i + '" data-json="' + esc(JSON.stringify(payload, null, 2)) + '"' +
+        (i === 0 ? ' data-active=""' : "") + ">" +
+        '<div class="aw-mhead"><span class="aw-badge">' + (i + 1) + '</span>' +
+        '<span class="aw-mname">' + esc(loc.cls) + "." + esc(loc.method) + "</span>" +
+        '<span class="aw-line">行 ' + loc.line + "</span></div>" +
+        '<p class="aw-mnote">' + esc(loc.note || "（调用顺序第" + (i + 1) + "位）") + "</p>" +
+        (loc.sig ? '<p class="aw-msig">' + esc(loc.sig) + "</p>" : "") +
+        '<dl style="margin:0">' + locRows(loc) + "</dl>" +
+        '<div class="aw-actions">' + jumpHref(loc, { primary: i === 0 }) +
+        copyControl(id, "复制映射 JSON：" + loc.method + " 行" + loc.line) + "</div></article>";
+    });
+    if (e.drill) {
+      html += '<div class="aw-actions"><button type="button" class="aw-btn aw-btn-pri" data-drill="1">下钻进入：' +
+        esc(VIEWS[e.drill].title) + " ▾</button></div>";
+    }
+    html += '<details class="aw-map"><summary>插件映射数据（data-aw-map / window.__AW_CODE_MAP__）</summary>' +
+      "<pre>" + esc(JSON.stringify(map, null, 2)) + "</pre></details>" +
+      '<p class="aw-note">调用顺序=本环节内方法被调用的先后。独立打开时使用 idea:// 协议；经插件本地服务打开时直接走本地跳转服务，' +
+      "JCEF 内嵌与外部浏览器均可跳转。插件可读取节点 data-aw-map 或全局 window.__AW_CODE_MAP__。</p>";
+    detail.innerHTML = html;
+    detail.setAttribute("data-aw-map", JSON.stringify(map));
+    announce("已选中 " + (cur().sel + 1) + ". " + e.h);
+
+    var backBtn = detail.querySelector("[data-backlist]");
+    if (backBtn) backBtn.addEventListener("click", function () {
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      body.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    });
+    Array.prototype.forEach.call(detail.querySelectorAll("[data-chain]"), function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-chain"));
+        var card = detail.querySelector(i === 0 ? "#aw-loc-main" : "#aw-loc-" + (i - 1));
+        if (!card) return;
+        Array.prototype.forEach.call(detail.querySelectorAll("[data-chain]"), function (o) {
+          o.setAttribute("aria-current", o === b ? "true" : "false");
+        });
+        Array.prototype.forEach.call(detail.querySelectorAll(".aw-mcard"), function (o) {
+          if (o === card) o.setAttribute("data-active", "");
+          else o.removeAttribute("data-active");
+        });
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+      });
+    });
+    var drillBtn = detail.querySelector("[data-drill]");
+    if (drillBtn) drillBtn.addEventListener("click", function () {
+      stack.push({ view: e.drill, sel: 0 }); commit(); renderAll();
+    });
+  }
+
+  var copyTimers = new WeakMap();
+  function report(button, ok) {
+    var tip = button.nextElementSibling;
+    clearTimeout(copyTimers.get(button));
+    button.removeAttribute("data-copied"); button.removeAttribute("data-failed");
+    tip.removeAttribute("data-show"); tip.removeAttribute("data-failed");
+    var message = fresh(ok ? "已复制" : "复制失败");
+    void button.offsetWidth;
+    button.setAttribute(ok ? "data-copied" : "data-failed", "");
+    if (!ok) tip.setAttribute("data-failed", "");
+    requestAnimationFrame(function () { tip.textContent = message; tip.setAttribute("data-show", ""); });
+    copyTimers.set(button, setTimeout(function () {
+      button.removeAttribute("data-copied"); button.removeAttribute("data-failed");
+      tip.removeAttribute("data-show"); tip.removeAttribute("data-failed"); tip.textContent = "";
+    }, 2000));
+  }
+  function legacyCopy(text) {
+    var field = Object.assign(document.createElement("textarea"), { value: text });
+    field.setAttribute("readonly", "");
+    field.style.cssText = "position:absolute;inset-block-start:0;left:-9999px;opacity:0";
+    R.appendChild(field); field.select();
+    try { return document.execCommand("copy"); } finally { field.remove(); }
+  }
+  function copy(button, target) {
+    var text = (target.dataset.json || target.innerText || "").trim();
+    if (!text) return;
+    var done = function (ok) { report(button, ok); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else done(legacyCopy(text));
+  }
+  if ("CommandEvent" in window) {
+    R.addEventListener("command", function (event) {
+      if (String(event.command).indexOf("--copy") === 0) copy(event.source, event.target);
+    }, true);
+  } else {
+    R.addEventListener("click", function (event) {
+      var button = event.target.closest ? event.target.closest('button[command^="--copy"]') : null;
+      if (!button) return;
+      var target = document.getElementById(button.getAttribute("commandfor"));
+      if (target) copy(button, target);
+    });
+  }
+
+  function renderStateTable() {
+    R.querySelector("#aw-statetable").innerHTML = STATES.map(function (row) {
+      return "<tr><td>" + esc(row[0]) + "</td><td>" + esc(row[1]) + '</td><td class="mono">' + esc(row[2]) + "</td></tr>";
+    }).join("");
+  }
+  function renderAll() {
+    renderNav();
+    renderSeq();
+    try { renderDetail(); } catch (err) {
+      detail.innerHTML = '<pre style="white-space:pre-wrap;font:12px/1.5 ui-monospace,Consolas,monospace;color:#fff;background:#7f1d1d;padding:10px;border-radius:6px">'
+        + esc("详情渲染失败: " + (err && err.stack ? err.stack : err)) + "</pre>";
+    }
+  }
+  renderStateTable();
+  renderAll();
+})();
+</script>
+</div>
