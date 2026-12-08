@@ -7,8 +7,8 @@
    ============================================================ */
 window.L_RELEASES = {
   version: "v0.2.2",
-  full_version: "v0.1.14.20261203",
-  build_date: "2026-12-03",
+  full_version: "v0.1.14.202611251708",
+  build_date: "2026-12-07",
   released: "2026-12-03",
   repo: "https://github.com/yongyaoli/lang",
   assets: {

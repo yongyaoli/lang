@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lang.example.com/sitemap.xml
+Sitemap: https://yongyaoli.github.io/lang/sitemap.xml
