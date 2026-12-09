@@ -1,0 +1,171 @@
+[boot] 检测到 l_script 分区脚本 (13596 字节, CRC32=0x4499CAF3)
+
+[boot] 1 秒内发送 Ctrl+C 可跳过自启脚本...
+
+[boot] 正在执行...
+
+============================================================
+
+   L 语言 ESP32 真机现有功能闭环验证  (real_hw_verify.l)    
+
+============================================================
+
+--- 1. 运行环境与芯片识别 ---
+
+芯片: ESP32 | 架构: Xtensa LX6 | 核心: 2 | 主频: 240 MHz | 可用堆: 60700
+
+ESP-IDF: v5.3 | 环境: 真实 ESP32 硬件
+
+  [PASS] 真机运行环境 is_hardware == true
+
+  [PASS] 芯片型号识别非空
+
+  [PASS] 芯片架构识别非空
+
+  [PASS] CPU 主频 >= 80MHz
+
+  [PASS] 可用堆内存 > 10KB
+
+  [PASS] ESP-IDF 版本串非空
+
+--- 2. 引脚安全护栏 ---
+
+  [PASS] GPIO6 (SPI Flash 占用) 禁配输出
+
+  [PASS] GPIO34 (仅输入引脚) 禁配输出
+
+--- 3. GPIO / PWM / ADC ---
+
+I (1977) gpio: GPIO[4]| InputEn: 1| OutputEn: 1| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:0 
+
+  [PASS] GPIO4 低电平写入与读回
+
+  [PASS] GPIO4 高电平写入与读回
+
+  [PASS] GPIO4 toggle 翻转
+
+  [PASS] PWM(2,5000,512) 创建成功
+
+  [PASS] PWM 频率回读 5000Hz
+
+  [PASS] PWM duty 写入/回读 256
+
+  ADC1_CH6(GPIO34) raw: 0  mV: 0
+
+  [PASS] ADC 原始值/毫伏值落在合法量程
+
+--- 4. 时区与系统时钟 ---
+
+  [PASS] set_timezone(CST-8) 生效
+
+  UTC+8 格式化时间: 2023-11-15 06:13:20
+
+  [PASS] datetime(时间戳) 返回 19 字符
+
+  [PASS] datetime() 实时时钟格式有效
+
+  [PASS] time() 返回正数时间戳
+
+  [PASS] ticks_ms 单调递增且 delay_ms 生效
+
+--- 5. /flash VFS 持久化与 JSON 往返 ---
+
+  [PASS] FS.write 写入 /flash 返回正字节数
+
+  [PASS] FS.exists 写入后为 true
+
+  [PASS] JSON 往返条目数 == 2
+
+  [PASS] 中文字符串完整还原
+
+  [PASS] 布尔字段还原
+
+  VFS 容量: 956561  空闲: 956059
+
+  [PASS] FS.info 容量/空闲有效
+
+  [PASS] FS.remove 清理成功
+
+  [PASS] 清理后 FS.exists 为 false
+
+--- 6. 语言核心与静态堆压力 ---
+
+  [PASS] try/catch/throw 异常捕获
+
+  [PASS] 数组下标写入与读取
+
+  [PASS] 字典嵌套数组访问
+
+  [PASS] 字符串函数 contains/find
+
+  [PASS] 递归与值栈压测 fib(15) == 610
+
+  [PASS] bytes 缓冲区与 to_str
+
+  [PASS] 200 次动态字符串拼接
+
+  [PASS] 50 个嵌套容器分配与定位
+
+  [INFO] 真机未编译 sys 标准库, 跳过 sys_gc_collect() 手动回收
+
+  压力前可用堆: 59796  压力后: 59796
+
+  [PASS] 密集分配后堆仍健康
+
+--- 7. l_script 裸分区与 CRC32 ---
+
+  分区状态: ok  脚本长度: 13596  分区容量: 131072
+
+  [PASS] flash_info 分区容量有效
+
+  [PASS] flash_info 已保存本脚本 (上电自启动)
+
+  [PASS] CRC32 字符串校验和格式
+
+  [PASS] CRC32 标准向量 123456789 == 0xCBF43926
+
+--- 8. Timer / irq / Watchdog ---
+
+  [PASS] 周期定时器创建后 running
+
+  [PASS] 150ms 内周期定时器触发 >= 3 次 (实际 4)
+
+  [PASS] stop() 后 running 为 false
+
+  [PASS] 停止后计数不再递增
+
+I (3647) gpio: GPIO[4]| InputEn: 1| OutputEn: 0| OpenDrain: 0| Pullup: 0| Pulldown: 0| Intr:0 
+
+  [PASS] 真机 GPIO 上升沿中断注册与注销
+
+  [PASS] 看门狗启用/喂狗/关闭
+
+--- 9. HTTP 客户端接口 ---
+
+  [SKIP] 真机不发起 HTTP 请求 (无 WiFi 凭据 + 见下方 FINDING)
+
+  [FINDING] IDF assert: tcpip_send_msg_wait_sem (Invalid mbox), tcpip.c:449
+
+  [WARN] HTTP 客户端在 lwIP 未初始化时调用会 abort 复位, 待固件侧防护
+
+--- 10. I2C / SPI / UART 对象初始化 ---
+
+  [PASS] I2C(0,21,22) 初始化
+
+  [PASS] SPI(1,18,23,19) 初始化
+
+  [PASS] UART(1,17,16) 初始化
+
+============================================================
+
+                     真机验证结果汇总                       
+
+============================================================
+
+[SUMMARY] total=50 passed=50 failed=0 warn=1
+
+总测试项: 50 | 通过: 50 | 失败: 0 | 环境告警: 1
+
+【结论】现有功能真机验证全部通过
+
+=== REAL_HW_VERIFY_DONE ===

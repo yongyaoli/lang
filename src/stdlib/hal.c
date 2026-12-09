@@ -1251,15 +1251,41 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
     }
 }
 
+/* TCP/IP 协议栈基础初始化 (NVS + lwIP + 默认事件循环)。
+ * 原先这些只在 ensure_wifi_base_inited() 内执行, 于是未调用 wifi_connect()
+ * 就直接使用 http_get()/http_post() 时, esp_http_client 会在
+ * tcpip_send_msg_wait_sem() 触发 "Invalid mbox" 断言并整板复位。
+ * 现由 HTTP 路径与 WiFi 路径共享, 用静态标志保证只初始化一次。 */
+static int s_net_base_inited = 0;
+static int ensure_net_base_inited(void) {
+    if (s_net_base_inited) return 0;
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        nvs_flash_erase();
+        nvs_flash_init();
+    }
+    ret = esp_netif_init();
+    if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) return -1;
+    ret = esp_event_loop_create_default();
+    if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) return -1;
+    s_net_base_inited = 1;
+    return 0;
+}
+
+/* 供 app_main 在启动阶段调用: 让 lwIP TCP/IP 任务常驻, 这样 TcpServer /
+ * http_get / OTA.update_script 等任何网络 API 都不会因 tcpip mbox 未创建而
+ * 触发 IDF assert (tcpip.c:449 Invalid mbox) 导致整板无限重启。 */
+int l_hal_net_base_init(void) {
+#if L_PLATFORM_ESP_IDF
+    return ensure_net_base_inited();
+#else
+    return 0;
+#endif
+}
+
 static void ensure_wifi_base_inited(void) {
     if (!s_wifi_inited) {
-        esp_err_t ret = nvs_flash_init();
-        if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-            nvs_flash_erase();
-            nvs_flash_init();
-        }
-        esp_netif_init();
-        esp_event_loop_create_default();
+        ensure_net_base_inited();
         s_wifi_event_group = xEventGroupCreate();
 
         wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
@@ -1583,6 +1609,19 @@ LHttpResponse l_hal_http_get(const char *url, const char *headers, int timeout_m
     buf.buf = (char *)malloc(buf.cap);
     if (buf.buf) buf.buf[0] = '\0';
 
+    /* 未初始化 lwIP 时直接进 esp_http_client 会 assert 崩溃: 先确保 TCP/IP 任务已启动,
+     * 且至少存在一个网络接口; 否则返回可捕获的 error 字典而不是重启整板。 */
+    if (ensure_net_base_inited() != 0) {
+        free(buf.buf);
+        res.err_msg = strdup("TCP/IP 协议栈初始化失败");
+        return res;
+    }
+    if (esp_netif_get_nr_of_ifs() == 0) {
+        free(buf.buf);
+        res.err_msg = strdup("网络未就绪: 请先调用 wifi_connect(ssid, pwd) 或 wifi_ap() 建立网络接口");
+        return res;
+    }
+
     esp_http_client_config_t config;
     memset(&config, 0, sizeof(config));
     config.url = url;
@@ -1624,6 +1663,19 @@ LHttpResponse l_hal_http_post(const char *url, const char *data, size_t data_len
     buf.cap = 1024;
     buf.buf = (char *)malloc(buf.cap);
     if (buf.buf) buf.buf[0] = '\0';
+
+    /* 未初始化 lwIP 时直接进 esp_http_client 会 assert 崩溃: 先确保 TCP/IP 任务已启动,
+     * 且至少存在一个网络接口; 否则返回可捕获的 error 字典而不是重启整板。 */
+    if (ensure_net_base_inited() != 0) {
+        free(buf.buf);
+        res.err_msg = strdup("TCP/IP 协议栈初始化失败");
+        return res;
+    }
+    if (esp_netif_get_nr_of_ifs() == 0) {
+        free(buf.buf);
+        res.err_msg = strdup("网络未就绪: 请先调用 wifi_connect(ssid, pwd) 或 wifi_ap() 建立网络接口");
+        return res;
+    }
 
     esp_http_client_config_t config;
     memset(&config, 0, sizeof(config));

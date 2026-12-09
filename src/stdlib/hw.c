@@ -610,7 +610,8 @@ static Value m_esp_config(Interp *in, const Node *at, Value self, int argc, Valu
     map_put_bool(in, mods, "math",   L_WITH_STDLIB_MATH);
     map_put_bool(in, mods, "time",   L_WITH_STDLIB_TIME);
     map_put_bool(in, mods, "io",     L_WITH_STDLIB_IO);
-    map_put_bool(in, mods, "sys",    L_WITH_STDLIB_SYS);
+    map_put_bool(in, mods, "sys",    1);              /* sys 组两端均注册, 裸机为裁剪版 */
+    map_put_bool(in, mods, "sys_host", L_WITH_STDLIB_SYS); /* 宿主 OS 函数是否可用 */
     map_put_bool(in, mods, "hw",     L_WITH_STDLIB_HW);
     gc_pop_roots(in, 1);
     return mv;

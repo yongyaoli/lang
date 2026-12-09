@@ -186,6 +186,10 @@ void app_main(void) {
 
     interp_init(&s_interp);
 
+    /* 常驻初始化 TCP/IP 栈: 保证上电自启脚本无论先调 TcpServer 还是 http_get
+     * 都不会在 lwIP 的 tcpip_send_msg_wait_sem 断言处 abort 复位。 */
+    l_hal_net_base_init();
+
     /* 设置默认时区为北京时间 (UTC+8, CST-8), 确保日程提醒与时间戳本地化准确 */
     l_hal_set_timezone("CST-8");
 

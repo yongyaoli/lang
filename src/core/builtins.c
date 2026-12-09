@@ -236,9 +236,7 @@ static const NativeGroup *const groups[] = {
 #if L_WITH_STDLIB_IO
     &group_io,
 #endif
-#if L_WITH_STDLIB_SYS
     &group_sys,
-#endif
 #if L_WITH_STDLIB_HW
     &group_hw,
 #endif

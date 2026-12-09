@@ -118,6 +118,7 @@ typedef struct {
     uint8_t authmode;
 } LWifiApRecord;
 
+int  l_hal_net_base_init(void);  /* 提前初始化 NVS + lwIP + 默认事件循环, 避免任何 socket/HTTP API 触发 tcpip assert */
 int  l_hal_wifi_connect(const char *ssid, const char *password, int timeout_ms);
 int  l_hal_wifi_disconnect(void);
 int  l_hal_wifi_is_connected(void);

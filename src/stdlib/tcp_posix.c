@@ -1,5 +1,10 @@
 /* TCP Socket POSIX 实现 (Linux/macOS 宿主 + ESP-IDF lwip): 独立翻译单元 */
 #include "l_tcp.h"
+#include "l_config.h"
+#if L_PLATFORM_ESP_IDF
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#endif
 
 #ifndef _WIN32
 
@@ -18,6 +23,14 @@
 static void tcp_set_err(char *errbuf, size_t cap, const char *why, int code) {
     if (errbuf && cap) snprintf(errbuf, cap, "%s (errno %d)", why, code);
 }
+
+#if L_PLATFORM_ESP_IDF
+/* 轮询式等待: lwIP/VFS 的 select 与 SO_RCVTIMEO 对监听套接字不唤醒,
+ * 这里用 10ms 让出 CPU 的显式轮询, 保证 accept/recv 的超时语义依旧可用。 */
+static void tcp_poll_delay_10ms(void) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+}
+#endif
 
 l_tcp_sock_t l_tcp_connect(const char *host, int port, int timeout_ms,
                            char *errbuf, size_t cap) {
@@ -94,22 +107,42 @@ int l_tcp_send_all(l_tcp_sock_t sock, const void *data, size_t len,
 
 int l_tcp_recv(l_tcp_sock_t sock, void *buf, size_t cap, int timeout_ms,
                char *errbuf, size_t cap_err) {
-    (void)cap_err;
+#if L_PLATFORM_ESP_IDF
+    /* 非阻塞 recv + 10ms 轮询, 不依赖不唤醒的 VFS select。 */
+    int fl = fcntl((int)sock, F_GETFL, 0);
+    if (fl >= 0 && !(fl & O_NONBLOCK)) fcntl((int)sock, F_SETFL, fl | O_NONBLOCK);
+    int waited = 0;
+    for (;;) {
+        ssize_t n = recv((int)sock, buf, cap, 0);
+        if (n > 0) return (int)n;
+        if (n == 0) return -1;
+        if (errno == EINTR) continue;
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            if (timeout_ms >= 0 && waited >= timeout_ms) return 0;
+            tcp_poll_delay_10ms();
+            waited += 10;
+            continue;
+        }
+        tcp_set_err(errbuf, cap_err, "接收失败", errno);
+        return -2;
+    }
+#else
     fd_set rset;
     FD_ZERO(&rset);
     FD_SET((int)sock, &rset);
     struct timeval tv = { timeout_ms / 1000, (timeout_ms % 1000) * 1000 };
     int sr = select((int)sock + 1, &rset, NULL, NULL, &tv);
     if (sr == 0) return 0;
-    if (sr < 0)  { tcp_set_err(errbuf, cap, "select 失败", errno); return -2; }
+    if (sr < 0)  { tcp_set_err(errbuf, cap_err, "select 失败", errno); return -2; }
     ssize_t n = recv((int)sock, buf, cap, 0);
     if (n == 0) return -1;
     if (n < 0)  {
         if (errno == EINTR) return 0;
-        tcp_set_err(errbuf, cap, "接收失败", errno);
+        tcp_set_err(errbuf, cap_err, "接收失败", errno);
         return -2;
     }
     return (int)n;
+#endif
 }
 
 void l_tcp_close(l_tcp_sock_t sock) {
@@ -166,6 +199,36 @@ l_tcp_sock_t l_tcp_accept(l_tcp_sock_t server_sock, int timeout_ms,
         return -1;
     }
 
+#if L_PLATFORM_ESP_IDF
+    /* lwIP/VFS 的 select() 与 SO_RCVTIMEO 均不唤醒已进入 backlog 的连接,
+     * 改为「非阻塞 accept + 10ms 轮询」, 保持原超时契约且不饿死其它任务。 */
+    int fl = fcntl(s, F_GETFL, 0);
+    if (fl >= 0 && !(fl & O_NONBLOCK)) fcntl(s, F_SETFL, fl | O_NONBLOCK);
+    int waited = 0;
+    for (;;) {
+        struct sockaddr_in ca;
+        socklen_t al = sizeof(ca);
+        memset(&ca, 0, sizeof(ca));
+        int cs = accept(s, (struct sockaddr *)&ca, &al);
+        if (cs >= 0) {
+            if (client_ip && ip_cap > 0) {
+                const char *ip_str = inet_ntop(AF_INET, &ca.sin_addr, client_ip, (socklen_t)ip_cap);
+                if (!ip_str) snprintf(client_ip, ip_cap, "unknown");
+            }
+            if (client_port) *client_port = ntohs(ca.sin_port);
+            return (l_tcp_sock_t)cs;
+        }
+        if (errno == EINTR) continue;
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            if (timeout_ms >= 0 && waited >= timeout_ms) return 0;
+            tcp_poll_delay_10ms();
+            waited += 10;
+            continue;
+        }
+        tcp_set_err(errbuf, cap_err, "accept 接受客户端连接失败", errno);
+        return -1;
+    }
+#else
     if (timeout_ms >= 0) {
         fd_set rset;
         FD_ZERO(&rset);
@@ -179,6 +242,7 @@ l_tcp_sock_t l_tcp_accept(l_tcp_sock_t server_sock, int timeout_ms,
             return -1;
         }
     }
+#endif
 
     struct sockaddr_in client_addr;
     socklen_t addr_len = sizeof(client_addr);

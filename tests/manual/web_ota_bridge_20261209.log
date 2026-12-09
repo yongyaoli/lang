@@ -1,0 +1,47 @@
+# Web OTA Console 桥接验证 (2026-12-09 01:07, COM3 @115200)
+
+## 网页渲染 (Playwright + Chrome 158 headless, http://127.0.0.1:8099/)
+- 板子信息卡片: 17 张; 日志行: 119 行; JS 异常: none
+- 芯片卡片: 芯片 / ESP32
+- 截图: docs/web_ota_console_preview.png
+
+## OTA 闭环
+- POST /api/ota (examples/web_ota_console.l): 写入 18012 字节, CRC32=0x812DEA9E
+- 自动复位后启动自检: [boot] 检测到 l_script 分区脚本 (18012 字节, CRC32=0x812DEA9E) -> 一致
+- POST /api/restart: 板子已复位, 自启脚本运行中
+
+## /api/info 实测
+- device: ESP32 Web OTA Console (串口桥)
+- serial_port: COM3
+- baud: 115200
+- online: True
+- last_serial_s: 0
+- firmware: 0.1.15.202612082253
+- idf: v5.3.1-dirty
+- chip: ESP32
+- arch: Xtensa LX6
+- cores: 2
+- freq_mhz: 240
+- ip: 192.168.10.8
+- ssid: CMCC-307
+- vfs_free_kb: 934
+- uptime_s: 25
+- free_heap_kb: 22
+- boot_check: ok
+- ota_status: io_error
+- script_bytes: 18012
+- script_crc32: 0x812DEA9E
+- board_http: 8090
+- bridge_uptime_s: 32
+- log_count: 119
+- log_lines: 119
+
+## /api/logs 实测
+- total=119 count=119; 关键日志摘录:
+  01:07:00 [LOG]   L 语言 ESP32 固件 0.1.15.202612082253 (v5.3.1-dirty)
+  01:07:00 [LOG] [boot] 检测到 l_script 分区脚本 (18012 字节, CRC32=0x812DEA9E)
+  01:07:01 [INFO] [ INFO   0 s]  芯片 ESP32 (Xtensa LX6, 2 核 240MHz), IDF v5.3.1-dirty
+  01:07:05 [INFO] [ INFO   3 s]  WiFi 已连接, IP 192.168.10.8
+  01:07:06 [WARN] [ WARN   4 s]  SNTP 跳过 (使用本地时钟): {type: "RuntimeError", message: "sntp_sync() 对时失败: 1000ms 内未从 NTP 服务器 "ntp.aliyun.com" 获取到时间。排查建议: 确认网络可访问外网 (可用 http_get 测试); 更换 NTP 服务器如 "ntp.aliyun.com"", file: "<flash:l_script>", line: 77, col: 18, fn: "<main>", func: "<main>", source: "sntp_sync("ntp.aliyun.com", 1000);", stack: ["<main> (<flash:l_script>:77:18)"]}
+  01:07:06 [INFO] [ INFO   5 s]  HTTP 服务已监听 :8090 -> http://192.168.10.8:8090/
+  01:07:07 [INFO] [ INFO   5 s]  心跳: 运行 5s, 可用堆 22 KB, 请求 0 次

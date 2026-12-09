@@ -943,18 +943,18 @@
             L(F.test29, "tests/29", "LLM", 7, "", "驱动版大模型客户端的导入。"),
             L(F.runner, "runner", "29_smart_butler.l", 47, "", "回归矩阵最后一项，全库 29 个用例里没有主程序级用例。")
           ] },
-        { f: 3, t: 3, k: "fail", imp: 2, h: "文档与代码已经对不上（需复核的四处）",
-          ep: "README / docs/改进.md / runner 注释",
-          plain: "走读时记下四处「文档说 A、代码是 B」：examples/README.md 说主程序基于 LLM/Scheduler 驱动（实际没 import）；drivers/README.md 说 Scheduler 只支持「单次/每日」（实际四种复杂周期）；runner.l 顶部注释还写 [01-26]（实际 29 项）；docs/改进.md 仍写「当前阶段 M1–M8」（表格里 M9~M15 都已打勾）。",
+        { f: 3, t: 3, k: "fail", imp: 2, h: "文档与代码还剩两处对不上（另三处上游已修）",
+          ep: "examples/README.md:55 / drivers/README.md:17 / runner.l:3 / docs/改进.md:177",
+          plain: "走读时记下四处「文档说 A、代码是 B」；拉取上游 451771e 后已修三处：runner.l:3 注释已改为 [01-29]、docs/改进.md:177 当前阶段已更新为 M1–M15 + Phase 1/2、docs/待办.md 已合并进 docs/改进.md 并删除。**仍剩两处**：examples/README.md:55 说主程序基于 LLM/Scheduler 驱动（实际没 import）；drivers/README.md:17 说 Scheduler 只支持「单次/每日」（实际四种复杂周期）。",
           trigger: "按 skill 规则，文档与代码冲突时以代码为准，此处登记为待复核项。",
-          gate: "四处都能直接按行号核对。",
+          gate: "两处遗留 + 三处已修，都能直接按行号核对。",
           state: "文档状态滞后，不影响运行，但会误导下一个接手的人。",
-          fail: "docs/待办.md 的 P3 里 FS / MQTT 仍标 [-]，而同文件 Done 区已打 [x]，文档自身也互相矛盾。",
+          fail: "原 docs/待办.md 里 P3 与 Done 自相矛盾的两个 [-] 已随文档合并一并清掉；剩下两处 README 描述不改，接手的人仍会按错误的模块构成去找代码。",
           loc: L(F.exReadme, "examples/README", "smart_butler", 55, "", "示例索引把主程序描述成基于 LLM / Scheduler 驱动，与源码 import 不符。"),
           locs: [
             L(F.drvReadme, "drivers/README", "Scheduler", 17, "", "驱动说明仍写「单次/每日重复」，落后于已支持的 monthly / workday / weekly。"),
-            L(F.runner, "runner", "01-26", 3, "", "运行器头部注释仍写比对 [01-26]，实际清单到 29。"),
-            L(F.improve, "docs/改进.md", "M1", 115, "", "仍称当前阶段是 M1–M8，而同文件里程碑表 M9~M15 已全部完成。")
+            L(F.runner, "runner", "01-29", 3, "", "上游 451771e 已把注释改为 [01-29]，与实际清单一致。"),
+            L(F.improve, "docs/改进.md", "M1", 177, "", "上游已把当前阶段更新为 M1–M15 + Phase 1 / Phase 2。")
           ] }
       ]
     },
@@ -1003,37 +1003,36 @@
           drill: "drift" },
         { f: 3, t: 3, k: "db", imp: 2, h: "P1-2 补一条主程序级回归用例（tests/30）",
           ep: "runner.l:47 之后新增一项",
-          plain: "新增用例覆盖现在完全没测到的路径：/api/schedules/add 的非法时间拒识、/api/state 的字段完整性、跨 25 秒阻塞后的补触发、/api/ota 的鉴权拒绝、save_config 失败时的错误响应。做完后把 runner.l 头部注释 [01-26] 改成实际范围。",
+          plain: "新增用例覆盖现在完全没测到的路径：/api/schedules/add 的非法时间拒识、/api/state 的字段完整性、跨 25 秒阻塞后的补触发、/api/ota 的鉴权拒绝、save_config 失败时的错误响应。runner.l 头部注释已由上游同步为 [01-29]。",
           trigger: "P0-2 和 P1-1 完成后，需要回归保护防止再漂移。",
           gate: "现有 runner.l:47 是最后一项；tests/29:5-7 只 import 驱动。",
           state: "目标状态：30 项用例，主程序路径有自动化断言。",
           fail: "继续只测驱动的话，下次改主程序仍是「测试全绿但功能坏了」。",
-          loc: L(F.runner, "runner", "29_smart_butler.l", 47, "", "在清单末尾追加 30 号用例，并同步修正第 3 行的注释范围。"),
+          loc: L(F.runner, "runner", "29_smart_butler.l", 47, "", "在清单末尾追加 30 号用例；第 3 行注释范围已由上游同步。"),
           locs: [
             L(F.test29, "tests/29", "assert", 10, "", "沿用现成的 assert 风格，失败即 exit(1)，便于 runner 精确比对 .out。")
           ] },
         { f: 4, t: 0, k: "call", imp: 2, h: "P0-3 把挂了很久的真机连板实测做掉",
-          ep: "docs/待办.md:115-118",
+          ep: "docs/改进.md:21-23",
           plain: "路线图里 P0 唯一没打勾的一项：插上 ESP32 / S3 / C3 / C6，用 l -p 找端口、l -u <COM> 烧录 tests/manual/esp32_hardware_test.l，实测 pin.irq、Timer、看门狗、深度睡眠、64KB 静态堆与 GC 根扫描。同时把 L-Butler 也在真机跑一遍：CST-8 时区、/flash 持久化、PWM 蜂鸣器、SNTP、25 秒 HTTPS 这些 PC 仿真覆盖不到的部分。",
           trigger: "手上有板子时即可执行，不需要写代码。",
-          gate: "docs/待办.md:109 把「核心闭环与真机验证」列为当前最高优先级；docs/改进.md:102-103 两处 M7 都标「真机实测待做」。",
+          gate: "docs/改进.md:21 把「物理开发板连板烧录实测」列为 🔴 P0；:162-163 两处 M7 都标「真机实测待做」。",
           state: "目标状态：把 P0 最后一项打勾，并把实测结果写回文档。",
           fail: "PC 模拟器全绿不能替代真机：FPU、任务栈大小、静态堆池、I2C 时序都只有上板才暴露。",
-          loc: L(F.todo, "docs/待办.md", "物理开发板", 115, "", "路线图中唯一未完成的 P0 项，明确写了连板烧录命令。"),
+          loc: L(F.improve, "docs/改进.md", "物理开发板", 21, "", "合并后的 P0 清单里唯一未完成的验证项，明确写了连板烧录命令。"),
           locs: [
-            L(F.improve, "docs/改进.md", "真机实测", 102, "", "M7 外设中断与静态堆两处都标注「真机实测待做」。")
+            L(F.improve, "docs/改进.md", "真机实测", 162, "", "M7 外设中断与静态堆两处都标注「真机实测待做」。")
           ] },
-        { f: 4, t: 4, k: "db", imp: 1, h: "P2 把四处过时文档对齐代码",
-          ep: "examples/README.md:55 / drivers/README.md:17 / runner.l:3 / docs/改进.md:115",
-          plain: "按走读结果改文案：主程序描述别再写成基于 LLM/Scheduler 驱动（或在 P1-1 完成后就名副其实了）；Scheduler 能力补上 monthly / workday / weekend / weekly；runner 注释改成实际用例范围；docs/改进.md 的「当前阶段」更新到 M15 + Phase 2。顺手清掉 docs/待办.md 里 P3 与 Done 自相矛盾的两个 [-]。",
+        { f: 4, t: 4, k: "db", imp: 1, h: "P2 把剩余两处过时文档对齐代码",
+          ep: "examples/README.md:55 / drivers/README.md:17",
+          plain: "上游已完成三项：runner 注释改 [01-29]、当前阶段更新到 M15 + Phase 2、待办.md 合并进改进.md 并清掉 P3 自相矛盾的 [-]。**只剩两项**：主程序描述别再写成基于 LLM/Scheduler 驱动（或在 P1-1 完成后就名副其实了）；Scheduler 能力补上 monthly / workday / weekend / weekly。",
           trigger: "P1 收敛完成后一次性做，成本很低。",
-          gate: "四处行号都已核对，属于文档与代码冲突登记项。",
+          gate: "剩余两处行号都已核对；另三处已由上游提交 451771e 修完。",
           state: "目标状态：新人按文档读代码不会被误导。",
-          fail: "不改不影響运行，但会持续制造错误预期。",
+          fail: "不改不影响运行，但会持续制造错误预期。",
           loc: L(F.exReadme, "examples/README", "smart_butler", 55, "", "示例索引对主程序技术构成的描述。"),
           locs: [
-            L(F.drvReadme, "drivers/README", "Scheduler", 17, "", "驱动能力清单停留在「单次/每日」。"),
-            L(F.improve, "docs/改进.md", "M1", 115, "", "整体阶段描述仍停在 M1–M8。")
+            L(F.drvReadme, "drivers/README", "Scheduler", 17, "", "驱动能力清单停留在「单次/每日」。")
           ] }
       ]
     }

@@ -21,8 +21,8 @@ print("==================================================");
 // ------------------------------------------------------------------------------
 // WiFi 配置: 如果在真实 ESP32 硬件上运行，请在此配置您的路由器账号与密码
 // ------------------------------------------------------------------------------
-let CONFIG_WIFI_SSID = "CMCC-307";     // 请替换为您的 2.4GHz WiFi 名称
-let CONFIG_WIFI_PASS = "Ni_laomu88"; // 请替换为您的 WiFi 密码 (至少 8 位)
+let CONFIG_WIFI_SSID = "YOUR_WIFI_SSID";     // 请替换为您的 2.4GHz WiFi 名称
+let CONFIG_WIFI_PASS = "YOUR_WIFI_PASSWORD"; // 请替换为您的 WiFi 密码 (至少 8 位)
 
 if (!wifi_is_connected()) {
     if (CONFIG_WIFI_SSID != "YOUR_WIFI_SSID") {
