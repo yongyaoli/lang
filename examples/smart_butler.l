@@ -10,8 +10,13 @@
 //
 // 使用方式:
 //   - PC 模拟预览: l examples/smart_butler.l -> 打开 http://127.0.0.1:8080/
-//   - ESP32 烧录:  修改下方 WiFi 账号密码, 执行 l -u COM4 examples/smart_butler.l
-//                  或直接复制到现有 Web OTA 网页中一键无线更新!
+//   - ESP32 烧录:  先在 /flash/wifi_config.json 配置 WiFi (见下方说明), 再执行
+//                  l -u COM4 examples/smart_butler.l, 或直接复制到 Web OTA 网页一键更新。
+//
+// WiFi 配置 (敏感凭据不写入源码, 避免提交到 Git 泄露):
+//   将以下内容保存为 ESP32 /flash 分区中的 wifi_config.json, 或 PC 宿主 ./flash/wifi_config.json:
+//     {"ssid":"你的2.4G热点名","password":"你的密码"}
+//   未配置时可临时设置环境变量 L_WIFI_SSID / L_WIFI_PASS (仅 PC 宿主可用)。
 // ==============================================================================
 
 import "fs";
@@ -23,23 +28,54 @@ print("     🏠 L-Butler ESP32-S3 智能家居桌面管家启动中...");
 print("==========================================================");
 
 // ------------------------------------------------------------------------------
-// 1. 基础网络配置与时区初始化
+// 1. 基础网络配置与时区初始化 (WiFi 凭据从外部文件读取, 源码零敏感信息)
 // ------------------------------------------------------------------------------
-let CONFIG_WIFI_SSID = "CMCC-307";     // 请替换为您的 2.4GHz WiFi 名称
-let CONFIG_WIFI_PASS = "Ni_laomu88"; // 请替换为您的 WiFi 密码
+let WIFI_CFG_PATH = "/flash/wifi_config.json";
+let CONFIG_WIFI_SSID = "";
+let CONFIG_WIFI_PASS = "";
+
+fn load_wifi_credentials() {
+    if (FS.exists(WIFI_CFG_PATH)) {
+        try {
+            let wc = JSON.parse(FS.read(WIFI_CFG_PATH));
+            if (type(wc) == "map") {
+                if (wc.ssid != nil) { CONFIG_WIFI_SSID = str(wc.ssid); }
+                if (wc.password != nil) { CONFIG_WIFI_PASS = str(wc.password); }
+                print("[网络] √ 已从 /flash/wifi_config.json 加载 WiFi 凭据");
+                return;
+            }
+        } catch (e) {
+            print("[网络] × 读取 WiFi 配置失败:", e);
+        }
+    }
+    // PC 宿主开发便利: 尝试读取环境变量 (真机无 sys_getenv 时忽略)
+    try {
+        let ev_ssid = sys_getenv("L_WIFI_SSID");
+        let ev_pass = sys_getenv("L_WIFI_PASS");
+        if (ev_ssid != nil and len(ev_ssid) > 0) {
+            CONFIG_WIFI_SSID = ev_ssid;
+            CONFIG_WIFI_PASS = ev_pass != nil ? ev_pass : "";
+            print("[网络] √ 已从环境变量 L_WIFI_SSID/L_WIFI_PASS 加载 WiFi 凭据");
+        }
+    } catch (e) {}
+    if (len(CONFIG_WIFI_SSID) == 0) {
+        print("[网络] ℹ 未找到 WiFi 凭据, 将以离线模式运行。");
+        print("[网络]   请创建 /flash/wifi_config.json: {\"ssid\":\"...\",\"password\":\"...\"}");
+    }
+}
+
+load_wifi_credentials();
 let SERVER_PORT = 8080;
 
 set_timezone("CST-8");
 
-if (!wifi_is_connected()) {
-    if (CONFIG_WIFI_SSID != "YOUR_WIFI_SSID") {
-        print("[网络] 正在连接 WiFi:", CONFIG_WIFI_SSID, "...");
-        try {
-            wifi_connect(CONFIG_WIFI_SSID, CONFIG_WIFI_PASS, 15000);
-            print("[网络] √ WiFi 连接成功, IP:", wifi_ip());
-        } catch (e) {
-            print("[网络] × WiFi 连接失败:", e);
-        }
+if (!wifi_is_connected() and len(CONFIG_WIFI_SSID) > 0) {
+    print("[网络] 正在连接 WiFi:", CONFIG_WIFI_SSID, "...");
+    try {
+        wifi_connect(CONFIG_WIFI_SSID, CONFIG_WIFI_PASS, 15000);
+        print("[网络] √ WiFi 连接成功, IP:", wifi_ip());
+    } catch (e) {
+        print("[网络] × WiFi 连接失败:", e);
     }
 }
 
@@ -69,7 +105,10 @@ let config = {
     "humi_low": 30.0,
     "webhook_url": "",
     "buzzer_pin": 15,
-    "buzzer_muted": false
+    "buzzer_muted": false,
+    // 管理接口令牌: 非空时 /api/ota、/api/config(POST)、/api/restart、/api/beep 需在
+    // 请求头 X-Admin-Token 中携带此值。留空则仅允许本机(127.0.0.1)访问这些接口。
+    "admin_token": ""
 };
 
 fn load_config() {
@@ -463,24 +502,54 @@ fn send_webhook_notify(title, text) {
     } catch (e) {}
 }
 
+// 将 "HH:MM" 解析为当天分钟数; 非法格式返回 nil
+fn hhmm_to_min(s) {
+    let t = trim(str(s));
+    if len(t) < 5 { return nil; }
+    let h = num(substr(t, 0, 2));
+    let m = num(substr(t, 3, 2));
+    if h == nil or m == nil { return nil; }
+    h = floor(h); m = floor(m);
+    if h < 0 or h > 23 or m < 0 or m > 59 { return nil; }
+    return h * 60 + m;
+}
+
+// 补触发窗口 (分钟): 主循环被 http_post 等同步请求阻塞时可能跨过整分钟,
+// 只要在窗口内且当天该日程未触发过, 就补响一次, 避免永久漏报。
+let ALARM_CATCHUP_MIN = 20;
+
 fn check_schedules() {
     let lt = localtime();
     let cur_date = str(lt.year) + "-" + pad2(lt.month) + "-" + pad2(lt.day);
-    let cur_hhmm = pad2(lt.hour) + ":" + pad2(lt.minute);
-    let fkey = cur_date + " " + cur_hhmm;
+    let cur_min = floor(lt.hour) * 60 + floor(lt.minute);
+    let fkey = cur_date + " " + pad2(lt.hour) + ":" + pad2(lt.minute);
     let changed = false;
+    let fired_now = [];
 
     for let i = 0; i < len(schedules); i = i + 1 {
         let it = schedules[i];
-        if it.enabled and it.time == cur_hhmm and it.last_fired != fkey and matches_day_rule(it, lt, cur_date) {
-            it.last_fired = fkey;
+        let sched_min = hhmm_to_min(it.time);
+        if sched_min == nil { continue; }
+        let late = cur_min - sched_min;
+        // 触发条件: 已到点或刚过点(补触发窗口内), 且当天未触发过, 且符合周期规则。
+        // last_fired 用「日期 + 计划时刻」作 key, 确保同一日程同一天只响一次。
+        let fire_key = cur_date + " " + str(it.time);
+        if it.enabled and late >= 0 and late <= ALARM_CATCHUP_MIN and it.last_fired != fire_key and matches_day_rule(it, lt, cur_date) {
+            it.last_fired = fire_key;
             if it.repeat == "once" { it.enabled = false; }
             changed = true;
-            active_alarm = {"id": it.id, "time": it.time, "title": it.title, "fired_at": datetime()};
-            print("🔔 [日程提醒触发]", format_repeat_label(it.repeat, it.day_rule), it.time, "-", it.title);
+            let alarm = {"id": it.id, "time": it.time, "title": it.title, "fired_at": datetime()};
+            fired_now.push(alarm);
+            if active_alarm == nil { active_alarm = alarm; }
+            print("🔔 [日程提醒触发]", format_repeat_label(it.repeat, it.day_rule), it.time, "-", it.title, (late > 0 ? "(补触发, 延迟 " + str(late) + " 分钟)" : ""));
             play_alarm_melody();
             send_webhook_notify("L-Butler 日程提醒", format_repeat_label(it.repeat, it.day_rule) + " " + it.time + " " + it.title);
         }
+    }
+    // 同分钟多条命中: 不再互相覆盖, 首条为主并在 more 中记录同时触发数量
+    if len(fired_now) > 0 {
+        if active_alarm == nil { active_alarm = fired_now[0]; }
+        active_alarm.more = len(fired_now);
     }
     if changed { save_schedules(); }
 }
@@ -792,7 +861,8 @@ fn ask_butler_ai(question) {
     let hdrs = {"Content-Type": "application/json"};
     if len(key_str) > 0 { hdrs["Authorization"] = "Bearer " + key_str; }
 
-    let resp = http_post(config.api_url, req_json, hdrs, 25000);
+    // 缩短同步阻塞: 单线程 Web 服务, 超时过久会拖垮主循环响应与日程检查, 12s 足够大多数大模型
+    let resp = http_post(config.api_url, req_json, hdrs, 12000);
     if not resp.ok {
         let emsg = resp.error != nil ? str(resp.error) : ("HTTP " + str(resp.status));
         return {"ok": false, "mode": "online", "error": "大模型请求失败: " + emsg};
@@ -941,7 +1011,7 @@ let BUTLER_HTML = "<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'
 "document.getElementById('vVfs').innerText='/flash 可用 '+(d.vfs_free/1024).toFixed(0)+' KB';" +
 "document.getElementById('vSchedCnt').innerText=d.sched_enabled+' / '+d.sched_total+' 条';" +
 "document.getElementById('vIp').innerText='IP: '+(d.ip||'127.0.0.1');" +
-"const ab=document.getElementById('alarmBanner');if(d.active_alarm){ab.style.display='flex';document.getElementById('alarmText').innerText=d.active_alarm.time+' - '+d.active_alarm.title;}else{ab.style.display='none';}" +
+"const ab=document.getElementById('alarmBanner');if(d.active_alarm){ab.style.display='flex';document.getElementById('alarmText').innerText=d.active_alarm.time+' - '+d.active_alarm.title+(d.active_alarm.more>1?' (+'+(d.active_alarm.more-1)+' 条同时提醒)':'');}else{ab.style.display='none';}" +
 "renderChart(d.history);}).catch(()=>{});}" +
 "refreshState();setInterval(refreshState,5000);" +
 "function dismissAlarm(){fetch('/api/alarm/dismiss',{method:'POST'}).then(()=>refreshState());}" +
@@ -957,10 +1027,12 @@ let BUTLER_HTML = "<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'
 "function togSched(id){fetch('/api/schedules/toggle',{method:'POST',body:JSON.stringify({id:id})}).then(()=>{loadScheds();refreshState();});}" +
 "function delSched(id){fetch('/api/schedules/delete',{method:'POST',body:JSON.stringify({id:id})}).then(()=>{loadScheds();refreshState();});}" +
 "function testBeep(){fetch('/api/beep',{method:'POST'});}" +
-"function loadCfg(){fetch('/api/config').then(r=>r.json()).then(c=>{document.getElementById('cUrl').value=c.api_url||'';document.getElementById('cModel').value=c.model||'';document.getElementById('cKey').value=c.api_key||'';document.getElementById('cHook').value=c.webhook_url||'';document.getElementById('cTh').value=c.temp_high||30;document.getElementById('cHh').value=c.humi_high||75;});}" +
+"function loadCfg(){fetch('/api/config').then(r=>r.json()).then(c=>{document.getElementById('cUrl').value=c.api_url||'';document.getElementById('cModel').value=c.model||'';document.getElementById('cKey').value=(c.api_key==='******'?'':(c.api_key||''));document.getElementById('cHook').value=c.webhook_url||'';document.getElementById('cTh').value=c.temp_high||30;document.getElementById('cHh').value=c.humi_high||75;});}" +
 "function applyPreset(p){const m={deepseek:['https://api.deepseek.com/chat/completions','deepseek-chat'],qwen:['https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions','qwen-plus'],glm:['https://open.bigmodel.cn/api/paas/v4/chat/completions','glm-4-flash'],ollama:['http://192.168.10.100:11434/v1/chat/completions','qwen2.5:7b']};if(m[p]){document.getElementById('cUrl').value=m[p][0];document.getElementById('cModel').value=m[p][1];}}" +
 "function saveCfg(){const data={api_url:document.getElementById('cUrl').value,model:document.getElementById('cModel').value,api_key:document.getElementById('cKey').value,webhook_url:document.getElementById('cHook').value,temp_high:parseFloat(document.getElementById('cTh').value)||30,humi_high:parseFloat(document.getElementById('cHh').value)||75};fetch('/api/config',{method:'POST',body:JSON.stringify(data)}).then(r=>r.json()).then(d=>{document.getElementById('cfgMsg').innerText=d.ok?'✅ 配置已持久化保存至 /flash':'❌ 保存失败';refreshState();});}" +
-"function doOta(){const code=document.getElementById('otaCode').value;if(!code.trim())return;const m=document.getElementById('otaMsg');m.innerText='正在推送...';fetch('/api/ota',{method:'POST',body:code}).then(r=>r.json()).then(d=>{m.style.color=d.ok?'#10b981':'#ef4444';m.innerText=d.ok?'✅ 烧录成功 '+d.bytes+'B ('+d.crc32+')':'❌ '+d.error;});}" +
+"function doOta(){const code=document.getElementById('otaCode').value;if(!code.trim())return;const m=document.getElementById('otaMsg');m.innerText='正在计算校验和...';" +
+"const bytes=new TextEncoder().encode(code);let crc=0xFFFFFFFF;for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let k=0;k<8;k++)crc=(crc>>>1)^(0xEDB88320&-(crc&1));}crc=(crc^0xFFFFFFFF)>>>0;" +
+"m.innerText='正在推送...';fetch('/api/ota?crc='+crc,{method:'POST',body:code}).then(r=>r.json()).then(d=>{m.style.color=d.ok?'#10b981':'#ef4444';m.innerText=d.ok?'✅ 烧录成功 '+d.bytes+'B ('+d.crc32+')':'❌ '+d.error;});}" +
 "function doRestart(){if(confirm('确定重启 ESP32 吗？'))fetch('/api/restart',{method:'POST'});}" +
 "</script></body></html>";
 
@@ -1004,6 +1076,34 @@ fn send_http(client, content_type, body_str) {
     let resp = "HTTP/1.1 200 OK\r\nContent-Type: " + content_type + "; charset=utf-8\r\nConnection: close\r\nContent-Length: " +
                str(len(body_str)) + "\r\n\r\n" + body_str;
     client.send(resp);
+}
+
+fn send_http_status(client, code, reason, body_str) {
+    let resp = "HTTP/1.1 " + str(code) + " " + reason + "\r\nContent-Type: application/json; charset=utf-8\r\nConnection: close\r\nContent-Length: " +
+               str(len(body_str)) + "\r\n\r\n" + body_str;
+    client.send(resp);
+}
+
+// 管理接口鉴权: 令牌非空时严格比对 X-Admin-Token; 令牌为空时仅允许本机访问。
+fn is_admin_authorized(req) {
+    let token = "";
+    if (config.admin_token != nil) { token = trim(str(config.admin_token)); }
+    if (len(token) > 0) {
+        let marker = "X-Admin-Token:";
+        let pos = find(req, marker);
+        if (pos < 0) {
+            // 大小写不敏感兼容
+            marker = "x-admin-token:";
+            pos = find(req, marker);
+        }
+        if (pos < 0) { return false; }
+        let tail = substr(req, pos + len(marker));
+        let eol = find(tail, "\n");
+        if (eol >= 0) { tail = substr(tail, 0, eol); }
+        return trim(tail) == token;
+    }
+    // 未设置令牌时: 仅本机可写
+    return contains(req, "Host: 127.0.0.1") or contains(req, "Host: localhost");
 }
 
 fn handle_request(client) {
@@ -1116,10 +1216,27 @@ fn handle_request(client) {
 
     // 5. 管家持久化配置读写 API
     if contains(first_line, "GET /api/config") {
-        send_http(client, "application/json", JSON.stringify(config));
+        // 脱敏: 不回传 api_key 与 admin_token 明文, 仅返回是否已配置标志
+        let safe = {};
+        let ks = keys(config);
+        for let i = 0; i < len(ks); i = i + 1 {
+            let k = ks[i];
+            if k == "api_key" {
+                safe[k] = (config.api_key != nil and len(trim(str(config.api_key))) > 0) ? "******" : "";
+            } else if k == "admin_token" {
+                safe[k] = (config.admin_token != nil and len(trim(str(config.admin_token))) > 0) ? "******" : "";
+            } else {
+                safe[k] = config[k];
+            }
+        }
+        send_http(client, "application/json", JSON.stringify(safe));
         return nil;
     }
     if contains(first_line, "POST /api/config") {
+        if !is_admin_authorized(req) {
+            send_http_status(client, 403, "Forbidden", "{\"ok\":false,\"error\":\"未授权: 需要 X-Admin-Token 或本机访问\"}");
+            return nil;
+        }
         try {
             let d = JSON.parse(body);
             if type(d) == "map" {
@@ -1128,7 +1245,10 @@ fn handle_request(client) {
                     let k = ks[i];
                     if d[k] != nil { config[k] = d[k]; }
                 }
-                save_config();
+                if !save_config() {
+                    send_http(client, "application/json", "{\"ok\":false,\"error\":\"配置已更新但写入 /flash 失败\"}");
+                    return nil;
+                }
             }
             send_http(client, "application/json", "{\"ok\":true}");
         } catch (e) {
@@ -1139,8 +1259,31 @@ fn handle_request(client) {
 
     // 6. 无线 OTA 与软重启
     if contains(first_line, "POST /api/ota") {
+        if !is_admin_authorized(req) {
+            send_http_status(client, 403, "Forbidden", "{\"ok\":false,\"error\":\"未授权: OTA 需要 X-Admin-Token 或本机访问\"}");
+            return nil;
+        }
         try {
-            let res = OTA.update_from_string(body, 0, true);
+            // 强制 CRC 完整性校验: 期望值由前端在 URL 查询串 ?crc= 中提供
+            let expected_crc = 0;
+            let cq = find(first_line, "?crc=");
+            if cq >= 0 {
+                let cs = substr(first_line, cq + 5);
+                let cend = find(cs, " ");
+                if cend >= 0 { cs = substr(cs, 0, cend); }
+                let cn = num(cs);
+                if cn != nil { expected_crc = floor(cn); }
+            }
+            if expected_crc == 0 {
+                send_http(client, "application/json", "{\"ok\":false,\"error\":\"缺少 CRC32 校验值, 拒绝烧录\"}");
+                return nil;
+            }
+            let actual_crc = OTA.crc32(body);
+            if actual_crc != expected_crc {
+                send_http(client, "application/json", "{\"ok\":false,\"error\":\"CRC32 校验失败: 数据在传输中损坏\"}");
+                return nil;
+            }
+            let res = OTA.update_from_string(body, actual_crc, true);
             send_http(client, "application/json", JSON.stringify({"ok": true, "bytes": res.bytes, "crc32": res.crc32}));
         } catch (e) {
             send_http(client, "application/json", JSON.stringify({"ok": false, "error": str(e)}));
@@ -1148,6 +1291,10 @@ fn handle_request(client) {
         return nil;
     }
     if contains(first_line, "POST /api/restart") {
+        if !is_admin_authorized(req) {
+            send_http_status(client, 403, "Forbidden", "{\"ok\":false,\"error\":\"未授权: 需要 X-Admin-Token 或本机访问\"}");
+            return nil;
+        }
         send_http(client, "application/json", "{\"ok\":true}");
         client.close();
         sleep(0.3);
