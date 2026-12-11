@@ -542,7 +542,7 @@ void l_hal_uart_sim_input(int port, const uint8_t *data, size_t len) {
 
 /* ================= 8. 裸 Flash 脚本分区 (l_script) HAL =================
  * 在 ESP-IDF 下使用 esp_partition_find_first + esp_partition_mmap 零 RAM 拷贝映射;
- * 在 PC 宿主下使用 64KB 模拟 Flash 缓冲区(初始全 0xFF), 完全复现擦写、16 字节头与 CRC32 校验。 */
+ * 在 PC 宿主下使用 128KB 模拟 Flash 缓冲区(初始全 0xFF), 完全复现擦写、16 字节头与 CRC32 校验。 */
 
 #if L_PLATFORM_ESP_IDF
 static const esp_partition_t *s_script_part = NULL;

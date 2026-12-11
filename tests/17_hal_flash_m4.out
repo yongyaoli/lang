@@ -1,5 +1,5 @@
 === 1. HAL 与编译裁剪配置查询 (ESP32.config) ===
-platform: host-sim partition: l_script flash_size: 65536
+platform: host-sim partition: l_script flash_size: 131072
 modules hw: true string: true math: true
 === 2. IEEE 802.3 CRC32 校验测试 ===
 CRC32('123456789'): 0xCBF43926 bytes match: true

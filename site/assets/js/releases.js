@@ -1,9 +1,6 @@
 /* ============================================================
-   版本与下载清单 —— 全站唯一的版本数据源
-   发版时只需改 version / released / assets[*].file
-   published: true  → 指向 releases/latest/download/<file>
-   published: false → 指向 Releases 列表页（文件尚未由 CI 发布时）
-   产物由 .github/workflows/release-pc.yml 与 esp32-firmware.yml 共同生成
+   Generated from release-manifest.json by scripts/release_check.ps1.
+   Do not edit manually; run the script with -Sync after changing the manifest.
    ============================================================ */
 window.L_RELEASES = {
   version: "v0.2.2",

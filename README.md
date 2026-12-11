@@ -457,7 +457,7 @@ lang/
 │   │   └── tcp_posix.c      # TCP POSIX BSD 实现 (Linux/macOS/ESP-IDF lwip)
 │   └── main/
 │       └── main.c           # CLI 入口 (REPL / 脚本与字节码执行 / -c 编译 / -d 反汇编 / -e 内联 / -p / -u / -s)
-├── tests/                   # 21 组自动化回归测试 (01_basic.l ~ 21_tcp_socket.l, 含期望输出 .out)
+├── tests/                   # 29 组自动化回归测试 (01_basic.l ~ 29_smart_butler.l, 含期望输出 .out)
 │   ├── manual/              # 开发期手工测试草稿 (GC / 闭包 / help)
 │   ├── fib_stress.l         # fib(20) 递归 GC 压力用例 (验证静态堆反复分配/回收)
 │   └── l_heap_unit_test.c   # l_heap 静态堆分配器独立单元测试 (20 万次随机分配/释放/重分配)
@@ -475,6 +475,18 @@ lang/
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1
+```
+
+### 发布数据检查
+
+`release-manifest.json` 是版本号、测试数量、Flash 容量和官网下载数据的唯一来源。
+
+```powershell
+# 只检查，发现漂移时返回非零退出码
+powershell -ExecutionPolicy Bypass -File .\scripts\release_check.ps1
+
+# 从清单刷新 version.h、setup.iss、releases.js 等派生文件
+powershell -ExecutionPolicy Bypass -File .\scripts\release_check.ps1 -Sync
 ```
 
 ---

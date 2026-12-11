@@ -115,7 +115,7 @@
 #endif
 
 #ifndef L_FLASH_PART_SIZE
-#  define L_FLASH_PART_SIZE    (64 * 1024)
+#  define L_FLASH_PART_SIZE    (128 * 1024)
 #endif
 
 /* "LSCR" (源码脚本) 与 "LBC1" (预编译字节码) 魔数 (小端序) */
