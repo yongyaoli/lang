@@ -24,7 +24,7 @@ static Value b_print(Interp *in, const Node *at, int argc, Value *argv) {
     (void)in; (void)at;
     for (int i = 0; i < argc; i++) {
         char *s = value_to_string(argv[i], 0);
-        printf(i ? " %s" : "%s", s);
+        printf(i ? " %s" : "%s", s ? s : "");
         free(s);
     }
     putchar('\n');
@@ -34,6 +34,7 @@ static Value b_print(Interp *in, const Node *at, int argc, Value *argv) {
 static Value b_str(Interp *in, const Node *at, int argc, Value *argv) {
     (void)at; (void)argc;
     char *s = value_to_string(argv[0], 0);
+    if (!s) return val_str(str_new(in, "", 0));
     Str *res = str_new(in, s, strlen(s));
     free(s);
     return val_str(res);

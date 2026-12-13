@@ -1,0 +1,82 @@
+# ESP32 真机验证记录 2026-12-13
+
+- 端口：COM3（USB-SERIAL CH340 / ESP32-D0WD-V3 rev3.1，MAC 20:e7:c8:9f:2c:dc）
+- 固件：L 语言 ESP32 固件 0.1.15.202612082253 / ESP-IDF v5.3.1-dirty
+- 脚本：tests/manual/real_hw_verify.l（13925 字节，CRC32=0x02630A0A）
+- 上传方式：tools/web_ota_bridge.py 的 /api/ota（串口 REPL 协议；l -u 直接烧录因长驻脚本未进 REPL 失败）
+- 结果：**54/54 PASS，0 FAIL，0 WARN**（第 9 组 HTTP 真机实际执行且未 abort）
+
+## 逐项结果
+--- 1. 运行环境与芯片识别 ---
+  [PASS] 真机运行环境 is_hardware == true
+  [PASS] 芯片型号识别非空
+  [PASS] 芯片架构识别非空
+  [PASS] CPU 主频 >= 80MHz
+  [PASS] 可用堆内存 > 10KB
+  [PASS] ESP-IDF 版本串非空
+--- 2. 引脚安全护栏 ---
+  [PASS] GPIO6 (SPI Flash 占用) 禁配输出
+  [PASS] GPIO34 (仅输入引脚) 禁配输出
+--- 3. GPIO / PWM / ADC ---
+  [PASS] GPIO4 低电平写入与读回
+  [PASS] GPIO4 高电平写入与读回
+  [PASS] GPIO4 toggle 翻转
+  [PASS] PWM(2,5000,512) 创建成功
+  [PASS] PWM 频率回读 5000Hz
+  [PASS] PWM duty 写入/回读 256
+  [PASS] ADC 原始值/毫伏值落在合法量程
+--- 4. 时区与系统时钟 ---
+  [PASS] set_timezone(CST-8) 生效
+  [PASS] datetime(时间戳) 返回 19 字符
+  [PASS] datetime() 实时时钟格式有效
+  [PASS] time() 返回正数时间戳
+  [PASS] ticks_ms 单调递增且 delay_ms 生效
+--- 5. /flash VFS 持久化与 JSON 往返 ---
+  [PASS] FS.write 写入 /flash 返回正字节数
+  [PASS] FS.exists 写入后为 true
+  [PASS] JSON 往返条目数 == 2
+  [PASS] 中文字符串完整还原
+  [PASS] 布尔字段还原
+  [PASS] FS.info 容量/空闲有效
+  [PASS] FS.remove 清理成功
+  [PASS] 清理后 FS.exists 为 false
+--- 6. 语言核心与静态堆压力 ---
+  [PASS] try/catch/throw 异常捕获
+  [PASS] 数组下标写入与读取
+  [PASS] 字典嵌套数组访问
+  [PASS] 字符串函数 contains/find
+  [PASS] 递归与值栈压测 fib(15) == 610
+  [PASS] bytes 缓冲区与 to_str
+  [PASS] 200 次动态字符串拼接
+  [PASS] 50 个嵌套容器分配与定位
+  [PASS] sys 核心函数在真机可用 (sys_platform/sys_version/sys_gc_collect)
+  [PASS] 密集分配后堆仍健康
+--- 7. l_script 裸分区与 CRC32 ---
+  [PASS] flash_info 分区容量有效
+  [PASS] flash_info 已保存本脚本 (上电自启动)
+  [PASS] CRC32 字符串校验和格式
+  [PASS] CRC32 标准向量 123456789 == 0xCBF43926
+--- 8. Timer / irq / Watchdog ---
+  [PASS] 周期定时器创建后 running
+  [PASS] 150ms 内周期定时器触发 >= 3 次 (实际 4)
+  [PASS] stop() 后 running 为 false
+  [PASS] 停止后计数不再递增
+  [PASS] 真机 GPIO 上升沿中断注册与注销
+  [PASS] 看门狗启用/喂狗/关闭
+--- 9. HTTP 客户端接口 (真机无网络时的安全降级回归) ---
+  [PASS] http_get / http_post 自定义 Headers 与 timeout_ms 兼容 (真机不 abort)
+  [PASS] HTTP 响应字典 status 字段存在
+  [PASS] 真机无网络接口时返回 error 字典而非复位
+--- 10. I2C / SPI / UART 对象初始化 ---
+  [PASS] I2C(0,21,22) 初始化
+  [PASS] SPI(1,18,23,19) 初始化
+  [PASS] UART(1,17,16) 初始化
+[SUMMARY] total=54 passed=54 failed=0 warn=0
+【结论】现有功能真机验证全部通过
+
+## 同日后续发现（Web OTA 控制台脚本）
+- 恢复 web_ota_console.l 注入版（18994B / CRC32=0xDEBDB8E2）后，板子在 WiFi 连接阶段出现 Guru Meditation Error: Core 0 panic'ed (StoreProhibited)，EXCVADDR=0x21，反复 POWERON/SW_CPU_RESET。
+- ELF map 解析崩溃栈落在 value.c 的 sb_add / val_print / b_str 与 interp.c 的 eval 附近。
+- 对照实验：最小 WiFi 脚本（362B，仅 wifi_connect + 25 次心跳）稳定连上 192.168.10.8，0 次 Guru；说明不是固件 WiFi 层问题。
+- 加固实验：仅替换 str(wifi_ip()) 并把 MAX_LOGS 120→40（19037B）后仍崩溃，排除该单点。
+- 止血：esptool erase-region 0x210000 0x20000 擦除 l_script，板子进入 esp32>>> REPL，0 次 Guru。

@@ -10,9 +10,25 @@ typedef struct { char *buf; size_t len, cap; } Buf;
 
 static void buf_add(Buf *b, const char *s, size_t n) {
     if (b->len + n + 1 > b->cap) {
-        b->cap = (b->len + n + 1) * 2;
-        b->buf = realloc(b->buf, b->cap);
+        size_t need = b->len + n + 1;
+        size_t newcap = need * 2;
+        if (newcap < need) newcap = need;
+        char *nb = realloc(b->buf, newcap);
+        if (!nb) {
+            /* OOM: 保留原缓冲, 只拷贝还能容纳的前缀, 绝不写 NULL */
+            if (b->buf && b->cap > b->len) {
+                size_t room = b->cap - b->len - 1;
+                if (room > n) room = n;
+                memcpy(b->buf + b->len, s, room);
+                b->len += room;
+                b->buf[b->len] = '\0';
+            }
+            return;
+        }
+        b->buf = nb;
+        b->cap = newcap;
     }
+    if (!b->buf) return;
     memcpy(b->buf + b->len, s, n);
     b->len += n;
     b->buf[b->len] = '\0';

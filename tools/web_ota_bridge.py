@@ -165,10 +165,13 @@ def default_script_text():
         try:
             with open(CREDS_LOCAL, encoding="utf-8") as f:
                 cfg = json.load(f)
-            for key, placeholder in (("ssid", '"YOUR_WIFI_SSID"'), ("pass", '"YOUR_WIFI_PASSWORD"')):
+            # 只替换 let 声明行; 守卫里的 WIFI_SSID == "YOUR_WIFI_SSID" 必须保留,
+            # 否则注入真实值后守卫反而命中, 板子会误判「未配置 WiFi」。
+            for key, decl in (("ssid", 'let WIFI_SSID = "YOUR_WIFI_SSID";'),
+                              ("pass", 'let WIFI_PASS = "YOUR_WIFI_PASSWORD";')):
                 val = str(cfg.get(key, "")).replace('"', '\\"')
                 if val:
-                    txt = txt.replace(placeholder, '"' + val + '"')
+                    txt = txt.replace(decl, decl.split('= "')[0] + '= "' + val + '";')
         except Exception as e:
             push("WARN", "本地 WiFi 配置读取失败, 使用占位符: " + str(e))
     return txt

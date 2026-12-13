@@ -89,6 +89,7 @@ void        l_hal_uart_sim_input(int port, const uint8_t *data, size_t len);
 
 /* ================= 10. 裸 Flash 脚本分区 (l_script) HAL ================= */
 uint32_t     l_hal_crc32(const void *data, size_t len);
+uint32_t     l_hal_crc32_update(uint32_t crc, const void *data, size_t len); /* 增量 CRC, 首段 crc 用 0xFFFFFFFFu */
 LFlashStatus l_hal_flash_info(LScriptHeader *out_hdr, size_t *out_part_size);
 LFlashStatus l_hal_flash_write_script(const char *src, size_t len, uint32_t flags);
 const char  *l_hal_flash_read_script(size_t *out_len, LFlashStatus *out_status);

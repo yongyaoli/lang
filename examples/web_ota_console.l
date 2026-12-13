@@ -335,25 +335,42 @@ fn handle_request(client) {
 // ------------------------------------------------------------------------------
 // 6. 常驻服务循环 (含心跳日志, 让网页持续看到板子在跑)
 // ------------------------------------------------------------------------------
-let srv = TcpServer(SERVER_PORT);
-weblog("INFO", "HTTP 服务已监听 :" + str(SERVER_PORT) + " -> http://" +
-               (wifi_ip() != nil ? wifi_ip() : "127.0.0.1") + ":" + str(SERVER_PORT) + "/");
+// 板端 TcpServer 为可选能力: WiFi 不稳定/堆紧张时 socket 可能创建失败,
+// 但绝不能让脚本因此退出 —— 网页信息由 PC 串口桥解析本脚本的串口日志得到,
+// 只要心跳持续, 网页就能实时看到板子状态。绑定失败时降级为纯心跳模式。
+let srv = nil;
+try {
+    srv = TcpServer(SERVER_PORT);
+    weblog("INFO", "HTTP 服务已监听 :" + str(SERVER_PORT) + " -> http://" +
+                   (wifi_ip() != nil ? wifi_ip() : "127.0.0.1") + ":" + str(SERVER_PORT) + "/");
+} catch (e) {
+    weblog("WARN", "板端 HTTP 监听不可用 (" + str(e) + "), 降级为串口日志模式, 网页仍经 PC 桥可见");
+}
 
 // 服务循环采用「有限 for + accept(500) 自带让出 CPU」结构。
 // 真机实测: ESP-IDF 下 while true + sleep() 的长驻循环里 accept 不会唤醒,
 // 而 for 循环内轮询 accept 能稳定接入 (见 tests/manual 真机记录)。
 for let loop_i = 0; loop_i < 1000000; loop_i = loop_i + 1 {
-    let client = srv.accept(500);
-    if client != nil {
-        weblog("REQ", "已接入客户端, 等待请求数据");
-        try {
-            handle_request(client);
-        } catch (e) {
-            weblog("ERROR", "请求处理异常: " + str(e));
+    if srv != nil {
+        let client = nil;
+        try { client = srv.accept(500); } catch (ae) { srv = nil; }
+        if client != nil {
+            weblog("REQ", "已接入客户端, 等待请求数据");
+            try {
+                handle_request(client);
+            } catch (e) {
+                weblog("ERROR", "请求处理异常: " + str(e));
+            }
+            try { client.close(); } catch (e2) {}
+        } else if loop_i % 20 == 0 {
+            weblog("INFO", "心跳: 运行 " + str(uptime_s()) + "s, 可用堆 " +
+                           str(floor(ESP32.free_heap() / 1024)) + " KB, 请求 " + str(req_count) + " 次");
         }
-        try { client.close(); } catch (e2) {}
-    } else if loop_i % 20 == 0 {
-        weblog("INFO", "心跳: 运行 " + str(uptime_s()) + "s, 可用堆 " +
-                       str(floor(ESP32.free_heap() / 1024)) + " KB, 请求 " + str(req_count) + " 次");
+    } else {
+        sleep(0.5);
+        if loop_i % 20 == 0 {
+            weblog("INFO", "心跳(串口模式): 运行 " + str(uptime_s()) + "s, 可用堆 " +
+                           str(floor(ESP32.free_heap() / 1024)) + " KB");
+        }
     }
 }

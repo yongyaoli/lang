@@ -224,10 +224,29 @@ const char *type_name(Value v) {
 typedef struct { char *buf; size_t len, cap; } SB;
 
 static void sb_add(SB *sb, const char *s) {
+    if (!s) s = "";
     size_t n = strlen(s);
     if (sb->len + n + 1 > sb->cap) {
-        sb->cap = (sb->len + n + 1) * 2;
-        sb->buf = realloc(sb->buf, sb->cap);
+        size_t need = sb->len + n + 1;
+        size_t newcap = need * 2;
+        /* 内存紧张时 newcap 可能溢出; 退回按需大小 */
+        if (newcap < need) newcap = need;
+        char *nb = realloc(sb->buf, newcap);
+        if (!nb) {
+            /* 分配失败: 绝不把 NULL 赋给 sb->buf 后在下面 memcpy,
+             * 否则 sb->buf + sb->len 形成野地址, 触发 StoreProhibited。
+             * 退化为只拷贝当前缓冲还能容纳的前缀, 剩余安全截断。 */
+            if (sb->buf && sb->cap > sb->len) {
+                size_t room = sb->cap - sb->len - 1;
+                if (room > n) room = n;
+                memcpy(sb->buf + sb->len, s, room);
+                sb->len += room;
+                sb->buf[sb->len] = '\0';
+            }
+            return;
+        }
+        sb->buf = nb;
+        sb->cap = newcap;
     }
     memcpy(sb->buf + sb->len, s, n + 1);
     sb->len += n;
@@ -321,7 +340,15 @@ static void write_value(SB *sb, Value v, int quoted, int depth) {
 
 char *value_to_string(Value v, int quoted) {
     SB sb = {0};
-    sb_add(&sb, "");            /* 保证 buf 非 NULL */
+    sb_add(&sb, "");            /* 保证 buf 非 NULL (可 free) */
     write_value(&sb, v, quoted, 0);
+    if (!sb.buf) {
+        /* 极端 OOM: 连初始空串都分配不到。返回可 free 的堆缓冲,
+         * 与既有调用契约(调用方 free)保持一致; 分配不到则返回 NULL,
+         * 调用方需容错(见 builtins.c 的 b_str/b_print)。 */
+        char *fallback = malloc(1);
+        if (fallback) fallback[0] = '\0';
+        return fallback;
+    }
     return sb.buf;
 }

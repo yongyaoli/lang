@@ -69,16 +69,21 @@ static int      s_wake_reason = 0;   /* 深度睡眠唤醒原因: 0=上电 1=定
 
 /* ================= IEEE 802.3 CRC32 计算 (无查表, 节省 Flash/RAM) ================= */
 
-uint32_t l_hal_crc32(const void *data, size_t len) {
+/* 增量 CRC32: 传入上一段的 crc (首段用 0xFFFFFFFFu), 返回未取反的中间值。
+ * 用于分块流式校验, 避免为校验而把整个脚本读入堆。 */
+uint32_t l_hal_crc32_update(uint32_t crc, const void *data, size_t len) {
     const uint8_t *p = (const uint8_t *)data;
-    uint32_t crc = 0xFFFFFFFFu;
     for (size_t i = 0; i < len; i++) {
         crc ^= p[i];
         for (int b = 0; b < 8; b++) {
             crc = (crc >> 1) ^ (0xEDB88320u & (-(int32_t)(crc & 1u)));
         }
     }
-    return ~crc;
+    return crc;
+}
+
+uint32_t l_hal_crc32(const void *data, size_t len) {
+    return ~l_hal_crc32_update(0xFFFFFFFFu, data, len);
 }
 
 /* ================= 1. 系统、时钟与芯片信息 HAL ================= */
@@ -580,10 +585,24 @@ LFlashStatus l_hal_flash_info(LScriptHeader *out_hdr, size_t *out_part_size) {
     if (out_hdr) *out_hdr = hdr;
     if (hdr.magic != L_SCRIPT_MAGIC_SRC && hdr.magic != L_SCRIPT_MAGIC_BC) return L_FLASH_EMPTY;
     if (hdr.length == 0 || sizeof(LScriptHeader) + hdr.length >= part->size) return L_FLASH_EMPTY;
-    size_t dummy_len = 0;
-    LFlashStatus st = L_FLASH_OK;
-    l_hal_flash_read_script(&dummy_len, &st);
-    return st;
+
+    /* 流式分块校验 CRC: 不再 malloc(hdr.length+1)。
+     * 原实现调用 l_hal_flash_read_script() 会分配整段脚本(可达 ~19KB),
+     * 在运行时堆仅剩 ~18KB 时分配失败, 导致 OTA.status() 恒为 io_error。 */
+    enum { CHUNK = 512 };
+    unsigned char buf[CHUNK];
+    uint32_t crc = 0xFFFFFFFFu;
+    size_t off = 0, total = hdr.length;
+    while (off < total) {
+        size_t n = total - off;
+        if (n > CHUNK) n = CHUNK;
+        if (esp_partition_read(part, sizeof(LScriptHeader) + off, buf, n) != ESP_OK) {
+            return L_FLASH_ERR_IO;
+        }
+        crc = l_hal_crc32_update(crc, buf, n);
+        off += n;
+    }
+    return (~crc == hdr.crc32) ? L_FLASH_OK : L_FLASH_ERR_CRC;
 #else
     ensure_sim_flash();
     if (out_part_size) *out_part_size = L_FLASH_PART_SIZE;
@@ -1201,12 +1220,15 @@ static const char *wifi_reason_str(int reason) {
     }
 }
 
-/* 断线自动重连计数 (在 wifi_connect 显式发起连接时清零) */
-#define WIFI_RETRY_MAX 10
-static int s_wifi_retry = 0;
+/* 断线自动重连状态 (在 wifi_connect 显式发起连接时清零) */
+#define WIFI_RETRY_BACKOFF_MAX_MS  30000   /* 退避上限: 1s→2s→4s→8s→16s→30s */
+#define WIFI_RETRY_FATAL_MS        60000   /* 认证类不可恢复错误的慢轮询间隔 */
+static int                s_wifi_retry = 0;
+static esp_timer_handle_t s_wifi_retry_timer = NULL;  /* 单次定时器, 回调内不阻塞 */
 /* 最近一次断开的 reason 码 (-1 表示无) 与获取到的 IP (网络字节序)。
- * 事件回调运行在 sys_evt 任务 (默认栈仅 2KB), 回调内严禁 printf/snprintf
- * 等重栈操作, 只做赋值与事件位标记; 诊断字符串一律由任务上下文格式化 */
+ * 事件回调运行在 sys_evt 任务, 回调内严禁 printf/snprintf 等重栈操作与任何阻塞延时
+ * (旧实现在回调里 vTaskDelay(1000) 会卡住整个事件循环, 快速复位场景下连锁失败),
+ * 只做赋值与事件位标记 + 启动一次性重连定时器; 诊断一律由任务上下文格式化 */
 static volatile int      s_wifi_disc_reason = -1;
 static volatile uint32_t s_sta_ip_u32 = 0;
 
@@ -1215,6 +1237,45 @@ static void wifi_ip_to_str(uint32_t ip, char *buf, size_t cap) {
     snprintf(buf, cap, "%u.%u.%u.%u",
              (unsigned)(ip & 0xFF), (unsigned)((ip >> 8) & 0xFF),
              (unsigned)((ip >> 16) & 0xFF), (unsigned)((ip >> 24) & 0xFF));
+}
+
+/* 重连定时器回调: 运行在 esp_timer 任务上下文 (非 sys_evt), 此时可以安全
+ * 调用 esp_wifi_connect()。只负责投递一次连接请求, 不做任何延时。 */
+static void wifi_retry_timer_cb(void *arg) {
+    (void)arg;
+    if (!s_wifi_connected) {
+        esp_wifi_connect();
+    }
+}
+
+/* 计算本次断开后的退避间隔:
+ * - 认证失败/密码错 (AUTH_FAIL / 4WAY_HANDSHAKE_TIMEOUT) 属不可快速恢复错误,
+ *   用 FATAL 间隔慢轮询, 便于用户改对密码或路由器恢复后仍能自愈 (旧实现彻底放弃)。
+ * - 其余原因 (信标超时/未找到热点/信号弱/路由器满等) 走指数退避并封顶。 */
+static uint32_t wifi_retry_backoff_ms(int reason) {
+    if (reason == WIFI_REASON_AUTH_FAIL || reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT) {
+        return WIFI_RETRY_FATAL_MS;
+    }
+    if (s_wifi_retry >= 20) {
+        return WIFI_RETRY_BACKOFF_MAX_MS;   /* 达到上限后固定 30s 持续重试, 永不永久放弃 */
+    }
+    uint32_t shift = (uint32_t)s_wifi_retry;
+    if (shift > 5) shift = 5;               /* 1,2,4,8,16,30 秒 */
+    uint32_t ms = 1000u << shift;
+    return ms > WIFI_RETRY_BACKOFF_MAX_MS ? WIFI_RETRY_BACKOFF_MAX_MS : ms;
+}
+
+/* 在事件回调内安排一次延迟重连: 仅启动一次性定时器后立即返回, 不阻塞 sys_evt。
+ * 重复启动会重置同一个定时器, 保证任意时刻最多只有一个挂起的重连。 */
+static void wifi_schedule_retry(int reason) {
+    if (!s_wifi_retry_timer) return;
+    if (s_wifi_retry < 1000000) s_wifi_retry++;   /* 计数仅用于退避, 上限防护 */
+    esp_err_t e = esp_timer_start_once(s_wifi_retry_timer,
+                                       (uint64_t)wifi_retry_backoff_ms(reason) * 1000);
+    if (e != ESP_OK) {
+        /* 定时器启动失败 (极少见) 时回退为直接投递, 至少不丢失本次重连机会 */
+        esp_wifi_connect();
+    }
 }
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base,
@@ -1231,20 +1292,17 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
         if (s_wifi_event_group) {
             xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
         }
-        /* 有限次自动重连: reason=2/15 (认证失败/密码错) 等不可恢复错误不重试,
-         * 避免在路由器后台表现为无限连接/断开循环 */
-        if (s_wifi_retry < WIFI_RETRY_MAX &&
-            disc->reason != WIFI_REASON_AUTH_FAIL && disc->reason != WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT) {
-            s_wifi_retry++;
-            vTaskDelay(1000 / portTICK_PERIOD_MS);
-            esp_wifi_connect();
-        }
+        /* 非阻塞: 交给一次性定时器做退避重连, 绝不在 sys_evt 事件回调内 sleep。
+         * 上限后保持 30s 周期重试 (永不永久放弃), 快速复位后路由器尚未就绪时可自愈。 */
+        wifi_schedule_retry((int)disc->reason);
     } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
         ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
         s_sta_ip_u32 = event->ip_info.ip.addr;
         s_wifi_connected = 1;
         s_wifi_disc_reason = -1;
         s_wifi_retry = 0;
+        /* 已拿到 IP: 撤销任何挂起的退避重连, 避免连上后定时器仍投递一次多余连接 */
+        if (s_wifi_retry_timer) esp_timer_stop(s_wifi_retry_timer);
         if (s_wifi_event_group) {
             xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
         }
@@ -1294,6 +1352,17 @@ static void ensure_wifi_base_inited(void) {
         esp_event_handler_instance_register(WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL);
         esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL, NULL);
 
+        /* 断线重连定时器 (esp_timer 任务优先级高于 sys_evt, 回调可安全发起连接)。
+         * 必须在注册事件回调后、首次 DISCONNECTED 到来前创建, 否则调度会退化。 */
+        if (!s_wifi_retry_timer) {
+            esp_timer_create_args_t ta = {
+                .callback = wifi_retry_timer_cb,
+                .arg = NULL,
+                .name = "wifi_retry",
+            };
+            esp_timer_create(&ta, &s_wifi_retry_timer);
+        }
+
         s_wifi_inited = 1;
     }
 }
@@ -1333,6 +1402,10 @@ int l_hal_wifi_connect(const char *ssid, const char *password, int timeout_ms) {
     wifi_config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
     wifi_config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
 
+    /* 显式连接 = 抢占式重试: 取消可能仍在倒计时的退避定时器, 清掉退避计数与旧诊断。
+     * 这样"快速复位后脚本立即重新调用 wifi_connect()"能立刻发起连接, 而不会
+     * 被上一次断开挂起的 30s 定时器拖住, 也不会被残留的 reason 污染诊断。 */
+    if (s_wifi_retry_timer) esp_timer_stop(s_wifi_retry_timer);
     s_wifi_retry = 0;
     s_wifi_disc_reason = -1;
     esp_err_t em = esp_wifi_set_mode(WIFI_MODE_STA);

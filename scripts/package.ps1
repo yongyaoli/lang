@@ -32,15 +32,50 @@ try {
         & gcc -O2 -Wall -Wextra -Isrc/include src/core/*.c src/stdlib/*.c src/main/main.c -lwininet -lws2_32 -static -o "$rootDir\l.exe"
         if ($LASTEXITCODE -ne 0) { throw "Windows 二进制编译失败！" }
     } else {
-        Write-Host "未检测到 gcc, 使用 MSVC 编译..." -ForegroundColor DarkGray
+        Write-Host "未检测到 gcc, 使用 MSVC 编译 (显式环境, 不调用 vcvars64.bat)..." -ForegroundColor DarkGray
         $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
         $vsroot = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
         if (-not $vsroot) { throw "未找到 gcc 或 MSVC 编译器, 无法编译!" }
+
+        # 选最新的 MSVC 工具集与 Windows SDK
+        $msvcDir = Get-ChildItem "$vsroot\VC\Tools\MSVC" -Directory |
+                   Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+        if (-not $msvcDir) { throw "未找到 MSVC 工具集目录!" }
+        $msvcRoot = $msvcDir.FullName
+        $hostBin = "$msvcRoot\bin\Hostx64\x64"
+
+        $kitRoot = "${env:ProgramFiles(x86)}\Windows Kits\10"
+        $sdkVer = Get-ChildItem "$kitRoot\Lib" -Directory |
+                  Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } |
+                  Sort-Object { [version]$_.Name } -Descending |
+                  Select-Object -First 1 -ExpandProperty Name
+        if (-not $sdkVer) { throw "未找到 Windows SDK!" }
+        $sdkBin = "$kitRoot\bin\$sdkVer\x64"
+
+        # 显式注入编译环境, 规避 vcvars64.bat 内部 reg.exe 在受限环境下被拦截
+        $env:PATH = "$hostBin;$sdkBin;$env:PATH"
+        $env:INCLUDE = @(
+            "$msvcRoot\include",
+            "$kitRoot\Include\$sdkVer\ucrt", "$kitRoot\Include\$sdkVer\um",
+            "$kitRoot\Include\$sdkVer\shared", "$kitRoot\Include\$sdkVer\winrt"
+        ) -join ';'
+        $env:LIB = @(
+            "$msvcRoot\lib\x64",
+            "$kitRoot\Lib\$sdkVer\ucrt\x64", "$kitRoot\Lib\$sdkVer\um\x64"
+        ) -join ';'
+
         # rc 编译图标资源; 资源失败时退化为无图标编译
-        $msvcCmd = "call `"$vsroot\VC\Auxiliary\Build\vcvars64.bat`" >nul 2>&1" +
-                   " && rc /nologo /fo assets\l.res assets\l.rc" +
-                   " && cl /nologo /utf-8 /O2 /W3 /Isrc\include src\core\*.c src\stdlib\*.c src\main\main.c assets\l.res /Fe:l.exe /link wininet.lib ws2_32.lib"
-        & cmd.exe /c $msvcCmd
+        $resArg = @()
+        & rc /nologo /fo assets\l.res assets\l.rc
+        if ($LASTEXITCODE -eq 0 -and (Test-Path assets\l.res)) { $resArg = @("assets\l.res") }
+        else { Write-Warning "图标资源编译失败, 退化为无图标编译" }
+
+        $srcFiles = @()
+        $srcFiles += (Get-ChildItem src\core\*.c).FullName
+        $srcFiles += (Get-ChildItem src\stdlib\*.c).FullName
+        $srcFiles += (Get-Item src\main\main.c).FullName
+        $clArgs = @('/nologo','/utf-8','/O2','/W3','/Isrc\include') + $srcFiles + $resArg + @('/Fe:l.exe','/link','wininet.lib','ws2_32.lib')
+        & cl @clArgs
         if ($LASTEXITCODE -ne 0) { throw "MSVC 编译失败!" }
     }
 } finally {

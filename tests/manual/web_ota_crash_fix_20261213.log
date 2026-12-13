@@ -1,0 +1,49 @@
+# Web OTA 崩溃根因定位与修复验证 2026-12-13
+
+## 现象
+恢复 `examples/web_ota_console.l`（注入真实凭据后 18994B）到 COM3 板子时，
+在 WiFi 连接阶段反复 `Guru Meditation Error: Core 0 panic'ed (StoreProhibited)`，
+`EXCVADDR=0x21`，循环 POWERON/SW_CPU_RESET，板子无法常驻运行。
+
+## 根因（addr2line 精确解析，ELF SHA256=875ddd707 与板子一致）
+崩溃栈（内层→外层）：
+```
+sb_add                value.c:232   memcpy(sb->buf + sb->len, s, n+1)
+write_value (V_STR)   value.c:253   sb_add(sb, v.as.str ? v.as.str->chars : "")
+write_value (V_MAP)   value.c:288   write_value(sb, v.as.map->vals[i], 1, depth+1)
+value_to_string       value.c:325
+b_str                 builtins.c:36 (str() 内置函数)
+call_value_ext/interp eval_call
+```
+- `sb_add` 的 `realloc` 失败返回 NULL 时直接赋给 `sb->buf`，随后 `memcpy(NULL + sb->len, ...)`
+  写入 `EXCVADDR=0x21`（=NULL+33，即已累积 33 字节后扩容失败）→ StoreProhibited。
+- 触发点：WiFi 连接/断开异常时 `weblog` 里 `str(e)` 打印异常 map，构造大字符串；
+  此时 WiFi 驱动 + 18KB 脚本 + 120 条日志缓冲已使解释堆（自定义内存池，约 22KB）耗尽。
+- 对照实验（证明不是脚本大小/日志缓冲单点问题）：
+  * MAX_LOGS 120→10 仍崩溃（18993B）
+  * 最小 WiFi 脚本（362B）不崩溃 —— 只是没构造大字符串，非固件 WiFi 层问题
+
+## 修复（C 层健壮性，重新编译固件刷入，新 ELF SHA256=81e10990 / 固件 0.1.16.202612131355）
+1. `src/core/value.c` `sb_add`：realloc 失败时保留原 buf、拷贝可容纳前缀后安全截断，绝不写 NULL；
+   `value_to_string` 保证返回可 free 的堆缓冲；`newcap` 溢出保护。
+2. `src/core/builtins.c`：`b_str` / `b_print` 对 `value_to_string` 的 NULL 返回容错。
+3. `src/stdlib/str.c` `buf_add`、`src/stdlib/time.c` `format_ts`：同类 realloc 未检查一并修复。
+4. `src/stdlib/hal.c` `l_hal_flash_info`：新增 `l_hal_crc32_update` 增量 CRC，
+   OTA.status() 改用 512B 栈缓冲分块流式校验，不再 `malloc(hdr.length+1)`（~19KB），
+   修复运行时堆仅 18KB 时 `OTA.status()` 恒为 `io_error` 的问题。
+   （`src/include/l_hal.h` 同步声明 `l_hal_crc32_update`）
+5. `examples/web_ota_console.l`：`TcpServer()` 创建/accepted 加 try/catch，
+   失败时降级为「纯串口日志心跳模式」，socket/ENOMEM 不再让脚本退出（网页经 PC 桥仍可见）。
+
+## 验证结果
+- PC 端：4 个修改的 C 文件 MSVC /c 编译 exit=0；29/29 回归全 PASS；`release_check` 零漂移。
+- 真机（COM3，注入凭据脚本 18994B）：修复前必崩 → 修复后 Guru=0 / StoreProhibited=0，
+  连续 45s 运行 + 3 轮复位压力测试（各 16s）全部 0 Guru，心跳持续，堆稳定 18KB。
+- `OTA.status()`：`io_error / 0B / 0x00000000` → `ok / 18994B / 0xDEBDB8E2`（修复生效）。
+- 端到端（PC 串口桥 :8099）：网页 17 张信息卡 / 107 行日志 / 0 JS 异常；
+  `POST /api/ota` 烧录 19848B / CRC32=0xBACF3378，复位后 ota=ok、CRC 一致、Guru=0、13 次心跳。
+- 截图：docs/web_ota_console_preview.png（已更新）。
+
+## 交付状态
+- 桥服务后台运行：http://127.0.0.1:8099/ （`python tools/web_ota_bridge.py COM3 8099`）
+- 板子常驻最终脚本 19848B / CRC32=0xBACF3378，Web OTA 网页控制台可用。

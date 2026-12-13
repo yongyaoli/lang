@@ -28,17 +28,29 @@ static Value format_ts(Interp *in, const Node *at, const char *fn, time_t t, con
     struct tm *tm = to_local(in, at, fn, t);
     size_t cap = strlen(fmt) * 8 + 64, len = 0;
     char *out = malloc(cap);
+    if (!out) return val_str(str_new(in, "", 0));
     for (const char *p = fmt; *p; p++) {
         if (*p == '%' && p[1]) {
             char spec[3] = {'%', p[1], '\0'};
             char piece[128];
             size_t n = strftime(piece, sizeof piece, spec, tm);
-            if (len + n + 1 > cap) { cap = (len + n + 1) * 2; out = realloc(out, cap); }
-            memcpy(out + len, piece, n);
+            if (len + n + 1 > cap) {
+                size_t need = len + n + 1, nc = need * 2;
+                if (nc < need) nc = need;
+                char *nb = realloc(out, nc);
+                if (!nb) { n = cap - len - 1; }  /* OOM: 截断到可容纳长度 */
+                else { out = nb; cap = nc; }
+            }
+            if (n) memcpy(out + len, piece, n);
             len += n;
             p++;
         } else {
-            if (len + 2 > cap) { cap *= 2; out = realloc(out, cap); }
+            if (len + 2 > cap) {
+                size_t nc = cap * 2;
+                char *nb = realloc(out, nc);
+                if (nb) { out = nb; cap = nc; }
+                else break;  /* OOM: 停止追加, 保留已生成内容 */
+            }
             out[len++] = *p;
         }
     }
