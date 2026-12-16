@@ -95,12 +95,22 @@ int l_tcp_send_all(l_tcp_sock_t sock, const void *data, size_t len,
     size_t sent = 0;
     while (sent < len) {
         ssize_t n = send((int)sock, p + sent, len - sent, 0);
-        if (n <= 0) {
-            if (n < 0 && errno == EINTR) continue;
-            tcp_set_err(errbuf, cap, "发送中断: 连接可能已被对方关闭", errno);
-            return -1;
+        if (n > 0) {
+            sent += (size_t)n;
+            continue;
         }
-        sent += (size_t)n;
+        if (n < 0 && errno == EINTR) continue;
+#if L_PLATFORM_ESP_IDF
+        /* accept() 返回的客户端 socket 继承监听 socket 的 O_NONBLOCK 标志;
+         * 发送大响应(如网页 HTML)时内核发送缓冲满会返回 EAGAIN, 必须轮询重试,
+         * 否则会误判为连接关闭, 导致板端 HTTP 大页面始终发不完整。 */
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            tcp_poll_delay_10ms();
+            continue;
+        }
+#endif
+        tcp_set_err(errbuf, cap, "发送中断: 连接可能已被对方关闭", errno);
+        return -1;
     }
     return 0;
 }
