@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/platform-ESP32%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-22c55e.svg)](l_hal.h)
 [![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.x%20Ready-f97316.svg)](esp32/)
 [![Wiki](https://img.shields.io/badge/docs-Official%20Wiki-blueviolet.svg)](wiki/Home.md)
-[![Tests](https://img.shields.io/badge/tests-29%2F29%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-30%2F30%20passing-brightgreen.svg)](tests/)
 
 [官方 Wiki 文档库](wiki/Home.md) ·
 [设计理念与命名](#命名由来为什么叫-l-lang) ·
@@ -457,7 +457,7 @@ lang/
 │   │   └── tcp_posix.c      # TCP POSIX BSD 实现 (Linux/macOS/ESP-IDF lwip)
 │   └── main/
 │       └── main.c           # CLI 入口 (REPL / 脚本与字节码执行 / -c 编译 / -d 反汇编 / -e 内联 / -p / -u / -s)
-├── tests/                   # 29 组自动化回归测试 (01_basic.l ~ 29_smart_butler.l, 含期望输出 .out)
+├── tests/                   # 30 组自动化回归测试 (01_basic.l ~ 30_butler_main.l, 含期望输出 .out)
 │   ├── manual/              # 开发期手工测试草稿 (GC / 闭包 / help)
 │   ├── fib_stress.l         # fib(20) 递归 GC 压力用例 (验证静态堆反复分配/回收)
 │   └── l_heap_unit_test.c   # l_heap 静态堆分配器独立单元测试 (20 万次随机分配/释放/重分配)

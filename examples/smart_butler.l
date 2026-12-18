@@ -22,10 +22,16 @@
 import "fs";
 import "json";
 import "ota";
+import "./drivers/Buzzer.l" as Buzzer;
+import "./drivers/Scheduler.l" as Scheduler;
+import "./drivers/LLM.l" as LLM;
 
-print("==========================================================");
-print("     🏠 L-Butler ESP32-S3 智能家居桌面管家启动中...");
-print("==========================================================");
+// 测试模式: tests/30_butler_main.l 在 import 本文件前设置全局 L_BUTLER_TEST_MODE = true。
+// 只跳过 WiFi/SNTP/HTTP 监听/初始采样等启动副作用, 被测函数仍走主程序真实路径。
+let TEST_MODE = false;
+try {
+    if (L_BUTLER_TEST_MODE == true) { TEST_MODE = true; }
+} catch (e) {}
 
 // ------------------------------------------------------------------------------
 // 1. 基础网络配置与时区初始化 (WiFi 凭据从外部文件读取, 源码零敏感信息)
@@ -64,27 +70,33 @@ fn load_wifi_credentials() {
     }
 }
 
-load_wifi_credentials();
 let SERVER_PORT = 8080;
-
 set_timezone("CST-8");
 
-if (!wifi_is_connected() and len(CONFIG_WIFI_SSID) > 0) {
-    print("[网络] 正在连接 WiFi:", CONFIG_WIFI_SSID, "...");
-    try {
-        wifi_connect(CONFIG_WIFI_SSID, CONFIG_WIFI_PASS, 15000);
-        print("[网络] √ WiFi 连接成功, IP:", wifi_ip());
-    } catch (e) {
-        print("[网络] × WiFi 连接失败:", e);
-    }
-}
+if (!TEST_MODE) {
+    print("==========================================================");
+    print("     🏠 L-Butler ESP32-S3 智能家居桌面管家启动中...");
+    print("==========================================================");
 
-if (wifi_is_connected()) {
-    try {
-        sntp_sync("ntp.aliyun.com", 5000);
-        print("[时间] √ 北京时间同步完成:", datetime());
-    } catch (e) {
-        print("[时间] 提示: SNTP 同步跳过或超时, 使用当前系统时间:", datetime());
+    load_wifi_credentials();
+
+    if (!wifi_is_connected() and len(CONFIG_WIFI_SSID) > 0) {
+        print("[网络] 正在连接 WiFi:", CONFIG_WIFI_SSID, "...");
+        try {
+            wifi_connect(CONFIG_WIFI_SSID, CONFIG_WIFI_PASS, 15000);
+            print("[网络] √ WiFi 连接成功, IP:", wifi_ip());
+        } catch (e) {
+            print("[网络] × WiFi 连接失败:", e);
+        }
+    }
+
+    if (wifi_is_connected()) {
+        try {
+            sntp_sync("ntp.aliyun.com", 5000);
+            print("[时间] √ 北京时间同步完成:", datetime());
+        } catch (e) {
+            print("[时间] 提示: SNTP 同步跳过或超时, 使用当前系统时间:", datetime());
+        }
     }
 }
 
@@ -139,46 +151,18 @@ fn save_config() {
     }
 }
 
-load_config();
+if (!TEST_MODE) { load_config(); }
 
 // ------------------------------------------------------------------------------
-// 3. 无源蜂鸣器提示音模块 (PWM)
+// 3. 无源蜂鸣器提示音模块 (复用 Buzzer 驱动, 主程序只保留业务语义包装)
 // ------------------------------------------------------------------------------
-let buzzer_pwm = nil;
+let buzzer = Buzzer.create(config.buzzer_pin);
+buzzer.set_mute(config.buzzer_muted == true);
 let is_hw = ESP32.info().is_hardware;
 
-try {
-    buzzer_pwm = PWM(config.buzzer_pin, 2000, 0);
-} catch (e) {
-    buzzer_pwm = nil;
-}
-
-fn buzzer_tone(freq, dur_ms) {
-    if config.buzzer_muted { return nil; }
-    if buzzer_pwm != nil and freq > 0 {
-        try {
-            buzzer_pwm.freq(freq);
-            buzzer_pwm.duty_percent(50);
-        } catch (e) {}
-    }
-    ESP32.delay_ms(is_hw ? dur_ms : 5);
-    if buzzer_pwm != nil {
-        try { buzzer_pwm.duty(0); } catch (e) {}
-    }
-}
-
-fn play_alarm_melody() {
-    if config.buzzer_muted { return nil; }
-    let notes = [[523, 110], [659, 110], [784, 110], [1047, 220], [784, 110], [1047, 240]];
-    for let i = 0; i < len(notes); i = i + 1 {
-        buzzer_tone(notes[i][0], notes[i][1]);
-        if is_hw { ESP32.delay_ms(20); }
-    }
-}
-
-fn play_short_beep() {
-    buzzer_tone(1047, 80);
-}
+fn play_alarm_melody() { return buzzer.play_alarm(); }
+fn play_short_beep() { return buzzer.beep(1); }
+fn play_alert_melody() { return buzzer.play_alert(); }
 
 // ------------------------------------------------------------------------------
 // 4. 环境温湿度传感器模块 (自动探测 AHT20 0x38, 缺省平滑仿真)
@@ -196,22 +180,24 @@ let env_state = {
 let env_history = []; // 保留最近 20 条记录供折线图展示
 let sim_tick = 0;
 
-try {
-    let def_i2c = ESP32.pins().default_i2c;
-    i2c_bus = I2C(0, def_i2c.sda, def_i2c.scl, 100000);
-    if is_hw {
-        let addrs = i2c_bus.scan();
-        for let i = 0; i < len(addrs); i = i + 1 {
-            if addrs[i] == 0x38 {
-                has_aht20 = true;
-                try { i2c_bus.write(0x38, [0xBE, 0x08, 0x00]); } catch (e) {}
-                ESP32.delay_ms(20);
-                print("[传感器] √ 检测到物理 AHT20 温湿度传感器 (I2C 0x38)");
+if (!TEST_MODE) {
+    try {
+        let def_i2c = ESP32.pins().default_i2c;
+        i2c_bus = I2C(0, def_i2c.sda, def_i2c.scl, 100000);
+        if is_hw {
+            let addrs = i2c_bus.scan();
+            for let i = 0; i < len(addrs); i = i + 1 {
+                if addrs[i] == 0x38 {
+                    has_aht20 = true;
+                    try { i2c_bus.write(0x38, [0xBE, 0x08, 0x00]); } catch (e) {}
+                    ESP32.delay_ms(20);
+                    print("[传感器] √ 检测到物理 AHT20 温湿度传感器 (I2C 0x38)");
+                }
             }
         }
+    } catch (e) {
+        i2c_bus = nil;
     }
-} catch (e) {
-    i2c_bus = nil;
 }
 
 fn evaluate_comfort(t, h) {
@@ -289,204 +275,29 @@ fn sample_environment() {
     } catch (e) {}
 }
 
-sample_environment();
+if (!TEST_MODE) { sample_environment(); }
 
 // ------------------------------------------------------------------------------
-// 5. 持久化日程提醒引擎 (/flash/schedules.json)
+// 5. 持久化日程提醒引擎 (复用 Scheduler 驱动, 主程序保留补触发窗口与 Web 胶水)
 // ------------------------------------------------------------------------------
-let schedules = [];
-let next_sched_id = 1;
+if (TEST_MODE) { SCHED_PATH = "/flash/test_butler_main_sched.json"; }
+let sched = Scheduler.create(SCHED_PATH);
 let active_alarm = nil; // 当前响铃中的提醒弹窗对象
 
-fn normalize_hhmm(time_str) {
-    if time_str == nil { return nil; }
-    let s = trim(replace(str(time_str), "：", ":"));
-    let parts = split(s, ":");
-    if len(parts) != 2 { return nil; }
-    let h = num(trim(parts[0]));
-    let m = num(trim(parts[1]));
-    if h == nil or m == nil { return nil; }
-    let hi = floor(h);
-    let mi = floor(m);
-    if hi < 0 or hi > 23 or mi < 0 or mi > 59 { return nil; }
-    return pad2(hi) + ":" + pad2(mi);
+// 首次启动内置 1 条示例日程 (测试模式保持空表, 便于精确断言)
+if (!TEST_MODE and len(sched.list()) == 0) {
+    try {
+        sched.add("08:30", "晨间温湿度播报与日程检查", "daily", "");
+    } catch (e) {}
 }
 
-fn days_in_month(year, month) {
-    if month == 2 {
-        let is_leap = ((year % 4 == 0) and (year % 100 != 0)) or (year % 400 == 0);
-        return is_leap ? 29 : 28;
-    }
-    if month == 4 or month == 6 or month == 9 or month == 11 { return 30; }
-    return 31;
-}
-
-fn validate_monthly_rule(raw) {
-    let dr = upper(trim(str(raw)));
-    if dr == "L" { return "L"; }
-    if len(dr) == 2 and substr(dr, 0, 1) == "L" {
-        let w = num(substr(dr, 1, 1));
-        if w != nil and floor(w) >= 1 and floor(w) <= 7 { return "L" + str(floor(w)); }
-        return nil;
-    }
-    if len(dr) == 3 and substr(dr, 1, 1) == "W" {
-        let nth = num(substr(dr, 0, 1));
-        let w = num(substr(dr, 2, 1));
-        if nth != nil and w != nil and floor(nth) >= 1 and floor(nth) <= 5 and floor(w) >= 1 and floor(w) <= 7 {
-            return str(floor(nth)) + "W" + str(floor(w));
-        }
-        return nil;
-    }
-    let d_num = num(dr);
-    if d_num != nil and floor(d_num) >= 1 and floor(d_num) <= 31 { return str(floor(d_num)); }
-    return nil;
-}
-
-fn format_repeat_label(rep, day_rule) {
-    let wn = {"1": "周一", "2": "周二", "3": "周三", "4": "周四", "5": "周五", "6": "周六", "7": "周日"};
-    let dr = day_rule != nil ? upper(trim(str(day_rule))) : "";
-    if rep == "daily" { return "每天"; }
-    if rep == "workday" { return "每个工作日"; }
-    if rep == "weekend" { return "每周末"; }
-    if rep == "weekly" { return wn[dr] != nil ? ("每" + wn[dr]) : "每周"; }
-    if rep == "monthly" {
-        if dr == "L" { return "每月最后一天"; }
-        if len(dr) == 2 and substr(dr, 0, 1) == "L" {
-            let w = wn[substr(dr, 1, 1)];
-            return w != nil ? ("每月最后一个" + w) : "每月最后一周";
-        }
-        if len(dr) == 3 and substr(dr, 1, 1) == "W" {
-            let w = wn[substr(dr, 2, 1)];
-            return w != nil ? ("每月第" + substr(dr, 0, 1) + "个" + w) : "每月";
-        }
-        return len(dr) > 0 ? ("每月" + dr + "号") : "每月";
-    }
-    return len(dr) > 0 ? (dr + " 单次") : "单次";
-}
-
-fn matches_day_rule(it, lt, cur_date) {
-    let rep = it.repeat;
-    let dr = it.day_rule != nil ? upper(trim(str(it.day_rule))) : "";
-    let cur_wd = lt.weekday == 0 ? 7 : lt.weekday;
-    if rep == "daily" { return true; }
-    if rep == "workday" { return cur_wd >= 1 and cur_wd <= 5; }
-    if rep == "weekend" { return cur_wd == 6 or cur_wd == 7; }
-    if rep == "weekly" {
-        if len(dr) == 0 { return true; }
-        let tw = num(dr);
-        return tw != nil and floor(tw) == cur_wd;
-    }
-    if rep == "monthly" {
-        if len(dr) == 0 { return true; }
-        let dim = days_in_month(lt.year, lt.month);
-        if dr == "L" { return lt.day == dim; }
-        if len(dr) == 2 and substr(dr, 0, 1) == "L" {
-            let tw = num(substr(dr, 1, 1));
-            return tw != nil and cur_wd == floor(tw) and (lt.day + 7 > dim);
-        }
-        if len(dr) == 3 and substr(dr, 1, 1) == "W" {
-            let nth = num(substr(dr, 0, 1));
-            let tw = num(substr(dr, 2, 1));
-            let cur_nth = floor((lt.day - 1) / 7) + 1;
-            return nth != nil and tw != nil and cur_wd == floor(tw) and cur_nth == floor(nth);
-        }
-        let td = num(dr);
-        return td != nil and floor(td) == lt.day;
-    }
-    if len(dr) > 0 { return dr == cur_date; }
-    return true;
-}
-
-fn load_schedules() {
-    if FS.exists(SCHED_PATH) {
-        try {
-            let parsed = JSON.parse(FS.read(SCHED_PATH));
-            if type(parsed) == "array" {
-                schedules = parsed;
-                let mx = 0;
-                for let i = 0; i < len(schedules); i = i + 1 {
-                    if schedules[i].day_rule == nil { schedules[i].day_rule = ""; }
-                    if schedules[i].id != nil and schedules[i].id > mx { mx = schedules[i].id; }
-                }
-                next_sched_id = mx + 1;
-            }
-        } catch (e) { schedules = []; }
-    }
-    // 首次启动内置 1 条示例日程
-    if len(schedules) == 0 {
-        schedules.push({
-            "id": next_sched_id, "time": "08:30", "title": "晨间温湿度播报与日程检查",
-            "repeat": "daily", "day_rule": "", "enabled": true, "last_fired": ""
-        });
-        next_sched_id = next_sched_id + 1;
-        try { FS.write(SCHED_PATH, JSON.stringify(schedules)); } catch (e) {}
-    }
-}
-
-fn save_schedules() {
-    try { FS.write(SCHED_PATH, JSON.stringify(schedules)); } catch (e) {}
-}
-
-fn add_schedule(time_str, title, repeat, day_rule) {
-    let nt = normalize_hhmm(time_str);
-    if nt == nil { throw "时间格式无效, 需为 24 小时制 HH:MM (如 09:00 或 20:30)"; }
-    let ct = trim(str(title));
-    if len(ct) == 0 { throw "日程内容不能为空"; }
-    if repeat != "daily" and repeat != "weekly" and repeat != "monthly" and repeat != "workday" and repeat != "weekend" {
-        repeat = "once";
-    }
-    let dr = day_rule != nil ? trim(str(day_rule)) : "";
-    if repeat == "monthly" {
-        let vm = validate_monthly_rule(dr);
-        if vm == nil { throw "每月规则无效 (支持 1~31 / L / L1~L7 / 1W1~5W7，如 L4=每月最后一个周四)"; }
-        dr = vm;
-    } else if repeat == "weekly" {
-        let w_num = num(dr);
-        if w_num == nil or floor(w_num) < 1 or floor(w_num) > 7 { throw "每周重复星期须在 1~7 之间"; }
-        dr = str(floor(w_num));
-    } else if repeat == "workday" or repeat == "weekend" or repeat == "daily" {
-        dr = "";
-    }
-    let it = {
-        "id": next_sched_id, "time": nt, "title": ct,
-        "repeat": repeat, "day_rule": dr, "enabled": true, "last_fired": ""
-    };
-    next_sched_id = next_sched_id + 1;
-    schedules.push(it);
-    save_schedules();
-    return it;
-}
-
-fn remove_schedule(tid) {
-    let arr = [];
-    let ok = false;
-    for let i = 0; i < len(schedules); i = i + 1 {
-        if schedules[i].id == tid { ok = true; } else { arr.push(schedules[i]); }
-    }
-    if ok { schedules = arr; save_schedules(); }
-    return ok;
-}
-
-fn toggle_schedule(tid) {
-    for let i = 0; i < len(schedules); i = i + 1 {
-        if schedules[i].id == tid {
-            schedules[i].enabled = !schedules[i].enabled;
-            save_schedules();
-            return schedules[i];
-        }
-    }
-    return nil;
-}
-
-fn schedules_summary() {
-    if len(schedules) == 0 { return "当前无待办日程"; }
-    let lines = [];
-    for let i = 0; i < len(schedules); i = i + 1 {
-        let it = schedules[i];
-        lines.push("- " + format_repeat_label(it.repeat, it.day_rule) + " " + it.time + " [" + (it.enabled ? "开启" : "暂停") + "] " + it.title);
-    }
-    return join(lines, "\n");
-}
+fn format_repeat_label(rep, day_rule) { return Scheduler.format_repeat(rep, day_rule); }
+fn matches_day_rule(it, lt, cur_date) { return Scheduler.matches_day_rule(it, lt, cur_date); }
+fn add_schedule(time_str, title, repeat, day_rule) { return sched.add(time_str, title, repeat, day_rule); }
+fn remove_schedule(tid) { return sched.remove(tid); }
+fn toggle_schedule(tid) { return sched.toggle(tid); }
+fn schedules_summary() { return sched.summary_text(); }
+fn get_schedules() { return sched.list(); }
 
 fn send_webhook_notify(title, text) {
     if config.webhook_url == nil or len(trim(config.webhook_url)) == 0 { return nil; }
@@ -522,17 +333,17 @@ fn check_schedules() {
     let lt = localtime();
     let cur_date = str(lt.year) + "-" + pad2(lt.month) + "-" + pad2(lt.day);
     let cur_min = floor(lt.hour) * 60 + floor(lt.minute);
-    let fkey = cur_date + " " + pad2(lt.hour) + ":" + pad2(lt.minute);
+    let items = sched.list();
     let changed = false;
     let fired_now = [];
 
-    for let i = 0; i < len(schedules); i = i + 1 {
-        let it = schedules[i];
+    for let i = 0; i < len(items); i = i + 1 {
+        let it = items[i];
         let sched_min = hhmm_to_min(it.time);
         if sched_min == nil { continue; }
         let late = cur_min - sched_min;
-        // 触发条件: 已到点或刚过点(补触发窗口内), 且当天未触发过, 且符合周期规则。
-        // last_fired 用「日期 + 计划时刻」作 key, 确保同一日程同一天只响一次。
+        // 触发条件: 已到点或刚过点(补触发窗口内), 且当天该计划时刻未触发过, 且符合周期规则。
+        // last_fired 用「日期 + 计划时刻」作 key, 确保被长请求阻塞后仍能补响一次。
         let fire_key = cur_date + " " + str(it.time);
         if it.enabled and late >= 0 and late <= ALARM_CATCHUP_MIN and it.last_fired != fire_key and matches_day_rule(it, lt, cur_date) {
             it.last_fired = fire_key;
@@ -541,7 +352,9 @@ fn check_schedules() {
             let alarm = {"id": it.id, "time": it.time, "title": it.title, "fired_at": datetime()};
             fired_now.push(alarm);
             if active_alarm == nil { active_alarm = alarm; }
-            print("🔔 [日程提醒触发]", format_repeat_label(it.repeat, it.day_rule), it.time, "-", it.title, (late > 0 ? "(补触发, 延迟 " + str(late) + " 分钟)" : ""));
+            if !TEST_MODE {
+                print("🔔 [日程提醒触发]", format_repeat_label(it.repeat, it.day_rule), it.time, "-", it.title, (late > 0 ? "(补触发, 延迟 " + str(late) + " 分钟)" : ""));
+            }
             play_alarm_melody();
             send_webhook_notify("L-Butler 日程提醒", format_repeat_label(it.repeat, it.day_rule) + " " + it.time + " " + it.title);
         }
@@ -551,248 +364,31 @@ fn check_schedules() {
         if active_alarm == nil { active_alarm = fired_now[0]; }
         active_alarm.more = len(fired_now);
     }
-    if changed { save_schedules(); }
+    if changed { sched.save(); }
 }
 
-load_schedules();
+fn get_active_alarm() { return active_alarm; }
 
 // ------------------------------------------------------------------------------
-// 6. AI 智能问答中枢 (支持在线大模型 + 离线兜底 + 中文自然语言创建日程)
+// 6. AI 智能问答中枢 (复用 LLM 驱动, 主程序负责实时上下文、动作落库与 Web 响应)
 // ------------------------------------------------------------------------------
-let chat_history = [];
+let llm = LLM.create({
+    "api_url": config.api_url,
+    "api_key": config.api_key,
+    "model": config.model,
+    "timeout_ms": 12000
+});
 
-fn is_digit_ch(ch) {
-    return ch != nil and len(ch) == 1 and ch >= "0" and ch <= "9";
-}
+fn parse_cn_schedule(question) { return LLM.parse_schedule(question); }
 
-fn read_leading_int(s) {
-    let n = 0;
-    let i = 0;
-    while i < len(s) {
-        let ch = substr(s, i, 1);
-        if not is_digit_ch(ch) { break; }
-        n = n * 10 + floor(num(ch));
-        i = i + 1;
-    }
-    if i == 0 { return nil; }
-    return {"val": n, "len": i};
-}
-
-fn read_trailing_int(s) {
-    let end = len(s);
-    let i = end;
-    while i > 0 {
-        let ch = substr(s, i - 1, 1);
-        if not is_digit_ch(ch) { break; }
-        i = i - 1;
-    }
-    if i == end { return nil; }
-    let v = num(substr(s, i, end - i));
-    if v == nil { return nil; }
-    return {"val": floor(v), "start": i};
-}
-
-// 提取中文自然时间 ("20:30"、"晚上8点半"、"上午9点"、"下午3点15分")
-fn extract_cn_time(text) {
-    let t = replace(text, "：", ":");
-    let colon = find(t, ":");
-    if colon >= 1 and colon + 2 < len(t) {
-        let ln = read_trailing_int(substr(t, 0, colon));
-        let rn = read_leading_int(substr(t, colon + 1));
-        if ln != nil and rn != nil {
-            let h = ln.val;
-            let m = rn.val;
-            if (contains(t, "下午") or contains(t, "晚上") or contains(t, "傍晚")) and h >= 1 and h <= 11 { h = h + 12; }
-            if h >= 0 and h <= 23 and m >= 0 and m <= 59 {
-                return {"time": pad2(h) + ":" + pad2(m), "span": substr(t, ln.start, (colon - ln.start) + 1 + rn.len)};
-            }
-        }
-    }
-    let dian = find(t, "点");
-    if dian >= 1 {
-        let ln = read_trailing_int(substr(t, 0, dian));
-        if ln != nil {
-            let h = ln.val;
-            let m = 0;
-            let after = substr(t, dian + len("点"));
-            let ex = len("点");
-            if len(after) >= len("半") and substr(after, 0, len("半")) == "半" {
-                m = 30; ex = ex + len("半");
-            } else {
-                let mn = read_leading_int(after);
-                if mn != nil and mn.val >= 0 and mn.val <= 59 {
-                    m = mn.val; ex = ex + mn.len;
-                    let am = substr(after, mn.len);
-                    if len(am) >= len("分") and substr(am, 0, len("分")) == "分" { ex = ex + len("分"); }
-                }
-            }
-            if (contains(t, "下午") or contains(t, "晚上") or contains(t, "傍晚")) and h >= 1 and h <= 11 { h = h + 12; }
-            if h >= 0 and h <= 23 {
-                return {"time": pad2(h) + ":" + pad2(m), "span": substr(t, ln.start, (dian - ln.start) + ex)};
-            }
-        }
-    }
-    return nil;
-}
-
-// 解析中文自然语言待办/日程意图 (支持 每月最后一个周四 / 每月最后一天 / 每月第N个周几 / 工作日 / 周末 / 每月N号 / 每周几 / 每天 / 明天)
-fn parse_cn_schedule(question) {
-    let work = trim(replace(str(question), "：", ":"));
-    let repeat = "once";
-    let day_rule = "";
-    let matched = false;
-    let wm = [["一","1"],["二","2"],["三","3"],["四","4"],["五","5"],["六","6"],["日","7"],["天","7"]];
-    let mps = ["每个月", "每月"];
-    let wps = ["星期", "礼拜", "周"];
-
-    // 1. 每月最后一个周X / 每个月最后一个星期X -> monthly + L1..L7
-    for let mi = 0; mi < len(mps) and not matched; mi = mi + 1 {
-        let mp = mps[mi];
-        if contains(work, mp) {
-            let lks = ["最后一个", "最后的", "最后", "月末", "月底"];
-            for let li = 0; li < len(lks) and not matched; li = li + 1 {
-                for let wi = 0; wi < len(wps) and not matched; wi = wi + 1 {
-                    for let di = 0; di < len(wm); di = di + 1 {
-                        let pat = mp + lks[li] + wps[wi] + wm[di][0];
-                        if contains(work, pat) {
-                            repeat = "monthly"; day_rule = "L" + wm[di][1]; matched = true;
-                            work = replace(work, pat, " "); break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // 2. 每月最后一天 / 每月底 -> monthly + L
-    if not matched {
-        let ep = ["每个月最后一天", "每月最后一天", "每个月底", "每月底", "每个月末", "每月末"];
-        for let i = 0; i < len(ep); i = i + 1 {
-            if contains(work, ep[i]) {
-                repeat = "monthly"; day_rule = "L"; matched = true;
-                work = replace(work, ep[i], " "); break;
-            }
-        }
-    }
-    // 3. 每月第N个周X -> monthly + NWX (如 1W1, 3W5)
-    if not matched {
-        let nm = [["一","1"],["二","2"],["三","3"],["四","4"],["五","5"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]];
-        for let mi = 0; mi < len(mps) and not matched; mi = mi + 1 {
-            let mp = mps[mi];
-            if contains(work, mp + "第") {
-                for let ni = 0; ni < len(nm) and not matched; ni = ni + 1 {
-                    for let wi = 0; wi < len(wps) and not matched; wi = wi + 1 {
-                        for let di = 0; di < len(wm); di = di + 1 {
-                            let p1 = mp + "第" + nm[ni][0] + "个" + wps[wi] + wm[di][0];
-                            let p2 = mp + "第" + nm[ni][0] + wps[wi] + wm[di][0];
-                            if contains(work, p1) {
-                                repeat = "monthly"; day_rule = nm[ni][1] + "W" + wm[di][1]; matched = true;
-                                work = replace(work, p1, " "); break;
-                            } else if contains(work, p2) {
-                                repeat = "monthly"; day_rule = nm[ni][1] + "W" + wm[di][1]; matched = true;
-                                work = replace(work, p2, " "); break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // 4. 每月 N 号/日
-    if not matched {
-        let mk = contains(work, "每个月") ? "每个月" : (contains(work, "每月") ? "每月" : "");
-        if len(mk) > 0 {
-            let idx = find(work, mk);
-            let di = read_leading_int(trim(substr(work, idx + len(mk))));
-            if di != nil and di.val >= 1 and di.val <= 31 {
-                repeat = "monthly"; day_rule = str(di.val); matched = true;
-                let ns = str(di.val);
-                work = replace(work, mk + ns + "号", " ");
-                work = replace(work, mk + ns + "日", " ");
-                work = replace(work, mk + " " + ns + "号", " ");
-                work = replace(work, mk + " " + ns + "日", " ");
-                work = replace(work, mk + ns, " ");
-            }
-        }
-    }
-    // 5. 每个工作日 / 每周末
-    if not matched and (contains(work, "每个工作日") or contains(work, "工作日")) {
-        repeat = "workday"; matched = true;
-        work = replace(replace(work, "每个工作日", " "), "工作日", " ");
-    }
-    if not matched and (contains(work, "每个周末") or contains(work, "每周末")) {
-        repeat = "weekend"; matched = true;
-        work = replace(replace(work, "每个周末", " "), "每周末", " ");
-    }
-    // 6. 每周一..日
-    if not matched {
-        let wk = contains(work, "每星期") ? "每星期" : (contains(work, "每礼拜") ? "每礼拜" : (contains(work, "每周") ? "每周" : ""));
-        if len(wk) > 0 {
-            for let i = 0; i < len(wm); i = i + 1 {
-                let pat = wk + wm[i][0];
-                if contains(work, pat) {
-                    repeat = "weekly"; day_rule = wm[i][1]; matched = true;
-                    work = replace(work, pat, " "); break;
-                }
-            }
-        }
-    }
-    // 7. 每天 / 每日
-    if not matched and (contains(work, "每天") or contains(work, "每日")) {
-        repeat = "daily"; matched = true;
-        work = replace(replace(work, "每天", " "), "每日", " ");
-    }
-    // 8. 明天
-    if not matched and contains(work, "明天") {
-        let tmr = localtime(time() + 86400);
-        repeat = "once";
-        day_rule = str(tmr.year) + "-" + pad2(tmr.month) + "-" + pad2(tmr.day);
-        matched = true;
-        work = replace(work, "明天", " ");
-    }
-
-    // 9. 提取时刻 (若已识别日期/周期但未写几点, 默认 09:00)
-    let ti = extract_cn_time(work);
-    let t_str = nil;
-    if ti != nil {
-        t_str = ti.time;
-        work = replace(work, ti.span, " ");
-    } else if matched {
-        t_str = "09:00";
-    }
-    if t_str == nil { return nil; }
-
-    let stops = [
-        "请帮我", "帮我", "提醒我", "记一下", "记录一下", "添加日程", "新建日程", "创建日程",
-        "添加待办", "新建待办", "创建待办", "定个闹钟", "设个闹钟", "设置提醒", "提醒",
-        "早上", "上午", "中午", "下午", "傍晚", "晚上", "凌晨", "在", "去", "，", ","
-    ];
-    for let i = 0; i < len(stops); i = i + 1 { work = replace(work, stops[i], " "); }
-    let title = trim(work);
-    if len(title) == 0 { title = "管家待办提醒"; }
-    return {"time": t_str, "title": title, "repeat": repeat, "day_rule": day_rule};
-}
-
-fn parse_and_exec_actions(reply_text) {
+fn apply_ai_actions(actions) {
     let created = [];
-    let cursor = 0;
-    let total = len(reply_text);
-    while cursor < total {
-        let rest = substr(reply_text, cursor);
-        let s_idx = find(rest, "[ACTION:");
-        if s_idx < 0 { break; }
-        let after = substr(rest, s_idx + 8);
-        let e_idx = find(after, "]");
-        if e_idx < 0 { break; }
-        let parts = split(substr(after, 0, e_idx), "|");
-        if len(parts) >= 3 and trim(parts[0]) == "ADD_SCHEDULE" {
-            try {
-                let rep = len(parts) >= 4 ? trim(parts[3]) : "once";
-                let dr = len(parts) >= 5 ? trim(parts[4]) : "";
-                let item = add_schedule(trim(parts[1]), trim(parts[2]), rep, dr);
-                created.push(item);
-            } catch (e) {}
+    if actions == nil { return created; }
+    for let i = 0; i < len(actions); i = i + 1 {
+        let a = actions[i];
+        if a.type == "ADD_SCHEDULE" {
+            try { created.push(add_schedule(a.time, a.title, a.repeat, a.day_rule)); } catch (e) {}
         }
-        cursor = cursor + s_idx + 8 + e_idx + 1;
     }
     return created;
 }
@@ -805,103 +401,37 @@ fn build_live_context() {
 
 fn ask_butler_ai(question) {
     let q = trim(str(question));
-    if len(q) == 0 { return {"ok": false, "error": "请输入您的问题"}; }
+    if len(q) == 0 { return {"ok": false, "mode": "none", "error": "请输入您的问题"}; }
 
-    let ctx = build_live_context();
     let key_str = config.api_key != nil ? trim(str(config.api_key)) : "";
     let is_ollama = contains(config.api_url, "11434");
+    let has_key = len(key_str) > 0 or is_ollama;
 
-    // 无 API Key 时自动启用离线智能管家演示引擎
-    if len(key_str) == 0 and not is_ollama {
-        let created = [];
-        let reply = "";
-        if contains(q, "提醒") or contains(q, "日程") or contains(q, "闹钟") or contains(q, "待办") or contains(q, "每月") or contains(q, "每个月") or contains(q, "每周") or contains(q, "工作日") or contains(q, "每周末") {
-            let intent = parse_cn_schedule(q);
-            if intent != nil {
-                try {
-                    let it = add_schedule(intent.time, intent.title, intent.repeat, intent.day_rule);
-                    created.push(it);
-                    play_short_beep();
-                    reply = "好的！已为您创建待办提醒：" + format_repeat_label(it.repeat, it.day_rule) + " " + it.time + "「" + it.title + "」，到点我会响铃并弹窗提醒您。";
-                } catch (e) {
-                    reply = "创建日程失败: " + str(e);
-                }
-            } else {
-                reply = "【当前日程清单】\n" + schedules_summary() + "\n\n您也可以直接说「提醒我每月28号 计算个人账目」或「提醒我 20:00 吃药」让我自动记录！";
-            }
-        } else if contains(q, "温") or contains(q, "湿") or contains(q, "舒服") or contains(q, "环境") {
-            reply = "当前室内温度 " + str(env_state.temp_c) + "℃，相对湿度 " + str(env_state.humidity) + "%，体感评估：【" + env_state.comfort + "】。\n（在「设置与 OTA」填入 DeepSeek / 通义千问等 API Key 可解锁全能力 AI 大模型）";
-        } else if contains(q, "几点") or contains(q, "时间") {
-            reply = "现在是北京时间 " + datetime() + "。室内温度 " + str(env_state.temp_c) + "℃，一切运行平稳。";
-        } else {
-            reply = "您好！我是 L-Butler 智能管家（离线演示模式）。\n当前室内 " + str(env_state.temp_c) + "℃ / " + str(env_state.humidity) + "% (" + env_state.comfort + ")。\n您可以问我“家里舒服吗”、“查看日程”，或直接说“提醒我每月28号 计算个人账目”。在「设置与 OTA」配置 API Key 即可开启在线 AI 大模型深度问答！";
-        }
-        return {"ok": true, "mode": "offline", "reply": reply, "created": created};
+    // 保留旧版离线“查看日程”语义: 驱动只返回意图, 主程序直接吐出当前清单。
+    if !has_key and (contains(q, "查看") or contains(q, "列出")) and contains(q, "日程") {
+        return {"ok": true, "mode": "offline", "reply": "【当前日程清单】\n" + schedules_summary(), "created": []};
     }
 
-    // 在线大模型 OpenAI 兼容调用
-    let sys_prompt = "你是驻留在用户家中的 ESP32-S3 智能家居桌面管家 L-Butler，回答简洁温暖、控制在 180 字以内。" +
-                     "当用户要求添加提醒/待办/闹钟/日程时，先友好确认，并在回复末尾附加动作标签：" +
-                     "[ACTION:ADD_SCHEDULE|HH:MM|提醒事项|repeat|day_rule]。" +
-                     "规则：HH:MM 为 24 小时制(未提几点默认 09:00)；repeat 为 once/daily/workday/weekend/weekly/monthly；" +
-                     "monthly 的 day_rule 支持：几号(如 28)、月末最后一天(L)、每月最后一个周几(L1~L7，如 L4=每月最后一个周四)、每月第N个周几(1W1~5W7，如 1W1=每月第一个周一)；" +
-                     "weekly 填 1~7(1=周一,7=周日)；once 可填 YYYY-MM-DD 或留空；daily/workday/weekend 留空。\n\n【设备实时状态】\n" + ctx;
+    llm.configure(config);
+    llm.set_context(build_live_context());
+    let ans = llm.ask(q);
+    if not ans.ok { return {"ok": false, "mode": ans.mode, "error": ans.error}; }
 
-    let msgs = [{"role": "system", "content": sys_prompt}];
-    for let i = 0; i < len(chat_history); i = i + 1 { msgs.push(chat_history[i]); }
-    msgs.push({"role": "user", "content": q});
-
-    let req_json = JSON.stringify({
-        "model": config.model,
-        "messages": msgs,
-        "temperature": 0.7,
-        "max_tokens": 360
-    });
-
-    let hdrs = {"Content-Type": "application/json"};
-    if len(key_str) > 0 { hdrs["Authorization"] = "Bearer " + key_str; }
-
-    // 缩短同步阻塞: 单线程 Web 服务, 超时过久会拖垮主循环响应与日程检查, 12s 足够大多数大模型
-    let resp = http_post(config.api_url, req_json, hdrs, 12000);
-    if not resp.ok {
-        let emsg = resp.error != nil ? str(resp.error) : ("HTTP " + str(resp.status));
-        return {"ok": false, "mode": "online", "error": "大模型请求失败: " + emsg};
-    }
-
-    let parsed = nil;
-    try { parsed = JSON.parse(resp.body); } catch (e) {
-        return {"ok": false, "mode": "online", "error": "大模型响应 JSON 解析失败"};
-    }
-    if parsed == nil or parsed.choices == nil or len(parsed.choices) == 0 {
-        return {"ok": false, "mode": "online", "error": "大模型未返回有效回复"};
-    }
-
-    let raw_reply = str(parsed.choices[0].message.content);
-    let created = parse_and_exec_actions(raw_reply);
-    // 若大模型漏附 [ACTION:...] 标签, 但用户确实在创建提醒, 使用本地自然语言解析器自动兜底落地!
-    if len(created) == 0 and (contains(q, "提醒") or contains(q, "待办") or contains(q, "闹钟")) {
-        let fb = parse_cn_schedule(q);
+    // 驱动只解析动作, 日程落库仍由主程序负责, 这样在线/离线走同一条写入路径。
+    let created = apply_ai_actions(ans.actions);
+    // 在线模型漏附动作标签时, 复用驱动的本地意图兜底。
+    if len(created) == 0 and ans.mode == "online" and (contains(q, "提醒") or contains(q, "待办") or contains(q, "闹钟")) {
+        let fb = LLM.parse_schedule(q);
         if fb != nil {
             try { created.push(add_schedule(fb.time, fb.title, fb.repeat, fb.day_rule)); } catch (e) {}
         }
     }
     if len(created) > 0 { play_short_beep(); }
 
-    let clean_reply = raw_reply;
-    let tag_pos = find(clean_reply, "[ACTION:");
-    if tag_pos >= 0 { clean_reply = trim(substr(clean_reply, 0, tag_pos)); }
-
-    // 保留最近 4 轮对话历史 (节省 ESP32 SRAM)
-    chat_history.push({"role": "user", "content": q});
-    chat_history.push({"role": "assistant", "content": clean_reply});
-    while len(chat_history) > 8 {
-        let n_hist = [];
-        for let k = 2; k < len(chat_history); k = k + 1 { n_hist.push(chat_history[k]); }
-        chat_history = n_hist;
-    }
-
-    return {"ok": true, "mode": "online", "reply": clean_reply, "created": created};
+    return {"ok": true, "mode": ans.mode, "reply": ans.reply, "created": created, "error": nil};
 }
+
+fn clear_chat_history() { return llm.clear_history(); }
 
 // ------------------------------------------------------------------------------
 // 7. 现代化暗夜玻璃态 Web 管家控制中心 HTML (零外链依赖, 手机/电脑自适应)
@@ -1126,9 +656,10 @@ fn handle_request(client) {
     if contains(first_line, "GET /api/state") {
         let inf = ESP32.info();
         let fsi = FS.info();
+        let items = sched.list();
         let enabled_cnt = 0;
-        for let i = 0; i < len(schedules); i = i + 1 {
-            if schedules[i].enabled { enabled_cnt = enabled_cnt + 1; }
+        for let i = 0; i < len(items); i = i + 1 {
+            if items[i].enabled { enabled_cnt = enabled_cnt + 1; }
         }
         let has_key = (config.api_key != nil and len(trim(str(config.api_key))) > 0) or contains(config.api_url, "11434");
         let payload = {
@@ -1143,7 +674,7 @@ fn handle_request(client) {
             "model": config.model,
             "env": env_state,
             "history": env_history,
-            "sched_total": len(schedules),
+            "sched_total": len(items),
             "sched_enabled": enabled_cnt,
             "active_alarm": active_alarm
         };
@@ -1153,7 +684,7 @@ fn handle_request(client) {
 
     // 3. AI 智能问答接口
     if contains(first_line, "POST /api/chat/clear") {
-        chat_history = [];
+        clear_chat_history();
         send_http(client, "application/json", "{\"ok\":true}");
         return nil;
     }
@@ -1170,7 +701,7 @@ fn handle_request(client) {
 
     // 4. 日程提醒 CRUD API
     if contains(first_line, "GET /api/schedules") {
-        send_http(client, "application/json", JSON.stringify(schedules));
+        send_http(client, "application/json", JSON.stringify(sched.list()));
         return nil;
     }
     if contains(first_line, "POST /api/schedules/add") {
@@ -1306,41 +837,43 @@ fn handle_request(client) {
 }
 
 // ------------------------------------------------------------------------------
-// 9. 启动常驻桌面智能管家主循环
+// 9. 启动常驻桌面智能管家主循环 (测试模式只暴露函数, 不监听端口)
 // ------------------------------------------------------------------------------
-let srv = TcpServer(SERVER_PORT);
-let show_ip = wifi_ip() != nil ? wifi_ip() : "127.0.0.1";
-print("\n==========================================================");
-print("  ✅ L-Butler 智能管家已启动!");
-print("  🌐 手机/电脑浏览器访问: http://" + show_ip + ":" + str(SERVER_PORT) + "/");
-print("  🌡️ 当前环境: " + str(env_state.temp_c) + "℃ / " + str(env_state.humidity) + "% (" + env_state.comfort + ")");
-print("  📅 已加载日程: " + str(len(schedules)) + " 条 (持久化存储: /flash/schedules.json)");
-print("==========================================================\n");
+if (!TEST_MODE) {
+    let srv = TcpServer(SERVER_PORT);
+    let show_ip = wifi_ip() != nil ? wifi_ip() : "127.0.0.1";
+    print("\n==========================================================");
+    print("  ✅ L-Butler 智能管家已启动!");
+    print("  🌐 手机/电脑浏览器访问: http://" + show_ip + ":" + str(SERVER_PORT) + "/");
+    print("  🌡️ 当前环境: " + str(env_state.temp_c) + "℃ / " + str(env_state.humidity) + "% (" + env_state.comfort + ")");
+    print("  📅 已加载日程: " + str(len(sched.list())) + " 条 (持久化存储: " + SCHED_PATH + ")");
+    print("==========================================================\n");
 
-let last_sample_ms = ESP32.ticks_ms();
-let last_sched_ms = ESP32.ticks_ms();
+    let last_sample_ms = ESP32.ticks_ms();
+    let last_sched_ms = ESP32.ticks_ms();
 
-while true {
-    let client = srv.accept(120);
-    if client != nil {
-        try {
-            handle_request(client);
-        } catch (e) {
-            print("[L-Butler 安全隔离] 请求异常:", e);
+    while true {
+        let client = srv.accept(120);
+        if client != nil {
+            try {
+                handle_request(client);
+            } catch (e) {
+                print("[L-Butler 安全隔离] 请求异常:", e);
+            }
+            try { client.close(); } catch (e2) {}
         }
-        try { client.close(); } catch (e2) {}
-    }
 
-    let now_ms = ESP32.ticks_ms();
-    // 每 15 秒刷新一次温湿度采样与历史曲线
-    if now_ms - last_sample_ms >= 15000 {
-        last_sample_ms = now_ms;
-        sample_environment();
+        let now_ms = ESP32.ticks_ms();
+        // 每 15 秒刷新一次温湿度采样与历史曲线
+        if now_ms - last_sample_ms >= 15000 {
+            last_sample_ms = now_ms;
+            sample_environment();
+        }
+        // 每 5 秒检查一次日程闹钟是否到点
+        if now_ms - last_sched_ms >= 5000 {
+            last_sched_ms = now_ms;
+            check_schedules();
+        }
+        sleep(0.01);
     }
-    // 每 5 秒检查一次日程闹钟是否到点
-    if now_ms - last_sched_ms >= 5000 {
-        last_sched_ms = now_ms;
-        check_schedules();
-    }
-    sleep(0.01);
 }

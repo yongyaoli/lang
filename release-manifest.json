@@ -12,7 +12,7 @@
                         "date":  "2026-12-13"
                     },
     "tests":  {
-                  "count":  29
+                  "count":  30
               },
     "flash":  {
                   "partition":  "l_script",
