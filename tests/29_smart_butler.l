@@ -1,5 +1,5 @@
 // =========================================================================
-// 测试 29: Phase 2 智能桌面管家核心组件回归 (Buzzer / Scheduler / LLM)
+// 测试 29: Phase 2 智能桌面管家核心组件回归 (Buzzer / Scheduler / LLM / PIR)
 // =========================================================================
 
 import "../examples/drivers/Buzzer.l" as Buzzer;
@@ -161,5 +161,39 @@ let r_daily = ai.ask("每天晚上8点半提醒我吃药");
 assert(r_daily.ok == true and len(r_daily.actions) == 1, "晚上8点半应解析出待办");
 assert(r_daily.actions[0].repeat == "daily" and r_daily.actions[0].time == "20:30", "晚上8点半应解析为 20:30");
 print("LLM 离线应答、上下文注入与复杂周期自然语言日程解析通过");
+
+print("--- 4. PIR 人体红外移动检测驱动验证 ---");
+import "../examples/drivers/PIR.l" as PIR;
+let pir_motions = [];
+let pir = PIR.create(4, {"debounce_ms": 100});
+pir.on_motion(fn(total, ts) { pir_motions.push(total); });
+assert(pir.motion_events() == 0, "PIR 初始移动计数应为 0");
+pir.signal.write_sim(1);
+ESP32.delay_ms(2);
+assert(pir.motion_events() == 1 and pir.detected() == true, "PIR 上升沿应计一次移动并锁存");
+assert(pir.detected() == false, "锁存事件消费后应自动清除");
+pir.signal.write_sim(0);
+ESP32.delay_ms(2);
+assert(pir.motion_events() == 1, "有效电平恢复不应重复计数");
+pir.signal.write_sim(1);
+ESP32.delay_ms(2);
+assert(pir.motion_events() == 1, "去抖窗口内再次触发应被忽略");
+ESP32.delay_ms(120);
+pir.signal.write_sim(0);
+ESP32.delay_ms(2);
+pir.signal.write_sim(1);
+ESP32.delay_ms(2);
+assert(pir.motion_events() == 2 and len(pir_motions) == 2, "去抖窗口外应再次触发并回调");
+pir.disable();
+pir.signal.write_sim(0);
+ESP32.delay_ms(2);
+pir.signal.write_sim(1);
+ESP32.delay_ms(2);
+assert(pir.motion_events() == 2, "禁用后不应继续计数");
+pir.enable();
+pir.reset();
+assert(pir.motion_events() == 0 and pir.last_detected_at() == nil, "reset 应清空计数与时间");
+pir.close();
+print("PIR 人体红外上升沿、去抖、回调与锁存轮询验证通过");
 
 print("=== Phase 2 智能桌面管家组件测试全部通过 ===");

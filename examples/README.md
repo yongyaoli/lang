@@ -45,6 +45,7 @@
 | [`drivers/Servo.l`](drivers/Servo.l) | PWM 180°/360° 舵机角度控制器 | 20ms 标准周期控制、微秒脉冲写入、平滑步进旋转与 360° 连续调速 |
 | [`drivers/WS2812.l`](drivers/WS2812.l) | 单总线 GPIO RGB 幻彩灯珠 | GRB 色彩缓冲与彩虹渐变色轮算法 (`wheel()`) |
 | [`drivers/Buzzer.l`](drivers/Buzzer.l) | PWM 无源蜂鸣器提示音与旋律 | 十二平均律音阶表、闹钟旋律、成功提示音、超限告警音与静音控制 |
+| [`drivers/PIR.l`](drivers/PIR.l) | GPIO 人体红外移动传感器 | 高低电平极性、去抖窗口、中断回调、`detected()` 锁存与 `wait_for_motion()` |
 | [`drivers/Scheduler.l`](drivers/Scheduler.l) | 持久化日程与闹钟调度引擎 | 基于 `/flash/schedules.json` 与北京时间，支持单次/每日重复、到点防重入回调与 AI 摘要 |
 | [`drivers/LLM.l`](drivers/LLM.l) | 通用大模型智能问答客户端 | OpenAI 兼容协议 (DeepSeek/通义/智谱/Ollama)，自动注入实时环境与日程上下文，支持自然语言动作指令解析 |
 | [`drivers/demo_all.l`](drivers/demo_all.l) | 多传感器联动工作站 | OLED 屏幕实时绘制温湿度数值并同步幻彩状态指示灯 |

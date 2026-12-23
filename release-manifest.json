@@ -35,7 +35,7 @@
                                                     "note":  "免安装便携版 · 解压即用"
                                                 },
                                 "vsCodeExt":  {
-                                                  "file":  "l-language-support-0.3.2.vsix",
+                                                  "file":  "l-language-support-0.3.0.vsix",
                                                   "published":  true,
                                                   "note":  "VS Code / CodeBuddy 扩展离线包 · 语法高亮与智能提示"
                                               },
