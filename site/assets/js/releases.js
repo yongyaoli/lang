@@ -3,10 +3,10 @@
    Do not edit manually; run the script with -Sync after changing the manifest.
    ============================================================ */
 window.L_RELEASES = {
-  version: "v0.2.2",
-  full_version: "v0.1.14.202611251708",
+  version: "v0.2.1",
+  full_version: "v0.2.1",
   build_date: "2026-12-07",
-  released: "2026-12-03",
+  released: "2026-11-17",
   repo: "https://github.com/yongyaoli/lang",
   assets: {
     winSetup: { file: "lang-setup-windows-x86_64.exe", published: true, note: "Windows 10/11 · x64 · 自动写入 PATH · 内置 VS Code/CodeBuddy 扩展与 .l 文件关联" },

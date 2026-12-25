@@ -98,7 +98,7 @@ if ($manifest.release.packageVersion -notmatch '^\d+\.\d+\.\d+$') {
 if ($manifest.release.packageVersion -ne $manifest.release.tag.TrimStart('v')) {
     Add-CheckError("release.packageVersion 与 release.tag 不一致")
 }
-if ($manifest.release.buildVersion -notmatch '^\d+\.\d+\.\d+\.\d{12}$') {
+if ($manifest.release.buildVersion -notmatch '^\d+\.\d+\.\d+(\.\d{12})?$') {
     Add-CheckError("release.buildVersion 格式无效: $($manifest.release.buildVersion)")
 }
 if ($manifest.development.version -notmatch '^\d+\.\d+\.\d+\.\d{12}$') {
@@ -110,6 +110,23 @@ if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -ne $manifest.
 
 $releaseDisplayVersion = ($manifest.release.buildVersion -split '\.')[0..2] -join '.'
 $displayBuildVersion = "v$($manifest.release.buildVersion)"
+
+$releaseTag = [string]$manifest.release.tag
+$localTag = ""
+try {
+    $localTag = (& git -C $root rev-parse -q --verify "refs/tags/$releaseTag" 2>$null)
+} catch {
+    $localTag = ""
+}
+$remoteTag = ""
+try {
+    $remoteTag = (& git -C $root ls-remote --tags origin "refs/tags/$releaseTag" 2>$null)
+} catch {
+    $remoteTag = ""
+}
+if (-not $localTag -and -not $remoteTag) {
+    Add-CheckError("release.tag $releaseTag 在本地与 origin 上都不存在；官网 Latest 必须对应真实 GitHub Release")
+}
 $flashSizeBytes = [int64]$manifest.flash.sizeBytes
 if ($flashSizeBytes -le 0 -or ($flashSizeBytes % 1024) -ne 0) {
     Add-CheckError("flash.sizeBytes 必须是大于 0 的 KiB 整数倍")
@@ -206,6 +223,7 @@ Apply-ExpectedText "site/en/docs.html" $siteDocsEn
 $roadmap = (Read-RepoText "docs/改进.md").Replace("`r`n", "`n")
 $roadmap = Replace-Required $roadmap '(当前版本 `)\d+\.\d+\.\d+\.\d{12}(`)' ('${1}' + $manifest.development.version + '${2}') "docs/改进.md current development version"
 $roadmap = Replace-Required $roadmap '(官网 Release 版本 `)v?\d+\.\d+\.\d+(`)' ('${1}' + $manifest.release.tag + '${2}') "docs/改进.md current release version"
+$roadmap = Replace-Required $roadmap '(发布轨 `)[^`]+(`)' ('${1}' + $manifest.release.buildVersion + '${2}') "docs/改进.md current release build version"
 Apply-ExpectedText "docs/改进.md" $roadmap
 
 $assetLines = New-Object System.Collections.Generic.List[string]
@@ -249,6 +267,7 @@ foreach ($htmlFile in $siteHtmlFiles) {
     $html = [regex]::Replace($html, '(data-version(?: class="mono")?>)[^<]+', ('${1}' + $manifest.release.tag))
     $html = [regex]::Replace($html, '(data-full-version(?: class="mono")?>)[^<]+', ('${1}' + $displayBuildVersion))
     $html = [regex]::Replace($html, '(data-update-date(?: class="mono")?>)[^<]+', ('${1}' + $manifest.site.buildDate))
+    $html = [regex]::Replace($html, 'L \d+\.\d+\.\d+', ('L ' + $releaseDisplayVersion))
     if ($html -cne $original) {
         Apply-ExpectedText $relativePath $html
     }

@@ -9,15 +9,15 @@
 L 语言提供了全自动的 Windows 安装包，内置编译器、REPL、固件工具与 VSCode 语法插件。
 
 ### 方式 A：通过 Inno Setup 安装包（推荐）
-1. 运行项目发布的 `L-Language-Setup-v0.1.14.exe`；
+1. 从 [GitHub Releases](https://github.com/yongyaoli/lang/releases/latest) 下载当前 Latest 安装包 `lang-setup-windows-x86_64.exe`（当前 tag 为 `v0.2.1`）；
 2. 按照向导点击下一步即可；
-3. 安装向导会自动将 `C:\Program Files\L-Language` 加入系统的 `PATH` 环境变量，并自动在 VSCode 中注册 `.l` 文件图标与语法高亮。
+3. 安装向导会自动把解释器加入 `PATH`，并关联 `.l` 文件。
 
 ### 方式 B：从源码手动编译 (GCC / MinGW)
-本项目没有任何第三方依赖，只需标准 C 编译器即可在 2 秒内编译完成：
+本项目没有任何第三方依赖，只需标准 C 编译器即可编译完成：
 ```powershell
-# 在 langgit 根目录执行
-gcc -O2 -Isrc/include src/core/*.c src/stdlib/*.c -lws2_32 -lwininet -o l.exe
+# 在仓库根目录执行
+gcc -O2 -Wall -Wextra -Isrc/include src/core/*.c src/stdlib/*.c src/main/main.c -lwininet -lws2_32 -static -o l.exe
 ```
 编译成功后即可直接使用 `./l.exe`。
 
@@ -31,7 +31,7 @@ l --version
 ```
 输出类似：
 ```text
-L 0.1.14.202611251708 (Windows x86_64)
+L 0.2.1
 ```
 
 ### 运行第一个脚本

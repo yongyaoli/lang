@@ -20,6 +20,7 @@ L 语言是一门用纯 C99 从零手写实现的超轻量级嵌入式（ESP32 �
 
 ### 3. ESP32 硬件开发 (ESP32 Hardware & Drivers)
 * [ESP32 硬件外设与 HAL API](ESP32-Hardware-API.md)
+* [开源驱动库](Driver-Library.md)
 * [裸 Flash 分区与极速串口烧录原理](Flash-Partition-and-Upload.md)
 * [ESP32 固件编译与刷机指南](ESP32-Firmware-Build-and-Flash.md)
 

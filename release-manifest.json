@@ -1,15 +1,15 @@
 {
     "copyrightYear":  "2026",
     "release":  {
-                    "tag":  "v0.2.2",
-                    "packageVersion":  "0.2.2",
-                    "buildVersion":  "0.1.14.202611251708",
-                    "released":  "2026-12-03"
+                    "tag":  "v0.2.1",
+                    "packageVersion":  "0.2.1",
+                    "buildVersion":  "0.2.1",
+                    "released":  "2026-11-17"
                 },
     "development":  {
-                        "patch":  16,
-                        "version":  "0.1.16.202612131355",
-                        "date":  "2026-12-13"
+                        "patch":  17,
+                        "version":  "0.1.17.202612251429",
+                        "date":  "2026-12-25"
                     },
     "tests":  {
                   "count":  30

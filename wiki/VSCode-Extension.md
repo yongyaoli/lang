@@ -22,8 +22,8 @@ cd d:\github\langgit\editors\vscode
 # 使用 vsce 打包为 vsix 文件
 vsce package
 
-# 在 VSCode 终端安装
-code --install-extension l-language-0.1.14.vsix
+# 在 VSCode 终端安装（Release 当前附带 0.3.0；仓库源码版本见 editors/vscode/package.json）
+code --install-extension l-language-support-0.3.0.vsix
 ```
 
 安装完成后，在 VSCode 中打开任意 `.l` 文件即可享受全彩高亮与语法提示！

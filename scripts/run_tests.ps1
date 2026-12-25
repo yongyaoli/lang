@@ -6,15 +6,35 @@ param([switch]$Update)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root "l.exe"
-$tmp = Join-Path $env:TEMP "l_test_out.txt"
+$exeName = if ($env:OS -eq "Windows_NT") { "l.exe" } else { "l" }
+$exe = Join-Path $root $exeName
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "l_test_out.txt"
+$errTmp = Join-Path ([IO.Path]::GetTempPath()) "l_test_err.txt"
 $pass = 0; $fail = 0
+
+if (-not (Test-Path -LiteralPath $exe)) {
+    Write-Host "找不到解释器: $exe" -ForegroundColor Red
+    exit 1
+}
+
+function Invoke-Lang([string]$scriptPath, [string]$stdoutPath) {
+    $arg = '"' + $scriptPath + '"'
+    $proc = Start-Process -FilePath $exe -ArgumentList $arg -NoNewWindow -Wait -PassThru `
+        -RedirectStandardOutput $stdoutPath -RedirectStandardError $errTmp
+    return $proc.ExitCode
+}
 
 # TCP loopback echo server on 127.0.0.1:23075 (needed by tests/21_tcp_socket.l)
 $echoProc = $null
-if (Test-Path (Join-Path $root "tests\21_tcp_socket.l")) {
+if (Test-Path -LiteralPath (Join-Path (Join-Path $root "tests") "21_tcp_socket.l")) {
     $echoScript = Join-Path $PSScriptRoot "echo_server.l"
-    $echoProc = Start-Process -FilePath $exe -ArgumentList "`"$echoScript`"" -WindowStyle Hidden -PassThru
+    $echoStart = @{
+        FilePath = $exe
+        ArgumentList = ('"' + $echoScript + '"')
+        PassThru = $true
+    }
+    if ($env:OS -eq "Windows_NT") { $echoStart.WindowStyle = "Hidden" }
+    $echoProc = Start-Process @echoStart
     # 动态探测直至回显监听器就绪 (最多等待 2 秒)
     for ($i = 0; $i -lt 20; $i++) {
         try {
@@ -31,8 +51,11 @@ if (Test-Path (Join-Path $root "tests\21_tcp_socket.l")) {
 foreach ($src in Get-ChildItem (Join-Path $root "tests") -Filter *.l | Sort-Object Name) {
     if ($src.Name -notmatch '^\d\d_') { continue }
     $expectFile = [IO.Path]::ChangeExtension($src.FullName, ".out")
-    cmd /c "`"$exe`" `"$($src.FullName)`" > `"$tmp`" 2>nul"
-    $actual = [IO.File]::ReadAllText($tmp, $utf8).Replace("`r`n", "`n")
+    [void](Invoke-Lang $src.FullName $tmp)
+    $actual = ""
+    if (Test-Path -LiteralPath $tmp) {
+        $actual = [IO.File]::ReadAllText($tmp, $utf8).Replace("`r`n", "`n")
+    }
 
     if ($Update) {
         [IO.File]::WriteAllText($expectFile, $actual, $utf8)

@@ -19,10 +19,10 @@
 
 ```powershell
 # 1. 确保最新可执行程序已编译
-gcc -O2 -Isrc/include src/core/*.c src/stdlib/*.c -lws2_32 -lwininet -o l.exe
+gcc -O2 -Wall -Wextra -Isrc/include src/core/*.c src/stdlib/*.c src/main/main.c -lwininet -lws2_32 -static -o l.exe
 
 # 2. 调用 Inno Setup 编译器
 iscc scripts/setup.iss
 ```
 
-编译完成后，将在 `scripts/Output/` 目录下生成类似 `L-Language-Setup-v0.1.14.exe` 的安装向导可执行程序，可直接对外发布与分发！
+编译完成后，将在 `dist/` 目录下生成 `lang-setup-windows-x86_64.exe`，可直接对外发布与分发。

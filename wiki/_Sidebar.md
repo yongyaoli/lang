@@ -9,6 +9,7 @@
   * [模块与异常捕获](Modules-and-Error-Handling.md)
 * **ESP32 硬件**
   * [硬件外设 API](ESP32-Hardware-API.md)
+  * [开源驱动库](Driver-Library.md)
   * [Flash 存储与极速烧录](Flash-Partition-and-Upload.md)
   * [固件编译与刷机指南](ESP32-Firmware-Build-and-Flash.md)
 * **网络与物联网**

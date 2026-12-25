@@ -39,10 +39,11 @@ static const Native custom_natives[] = {
 
 ## 3. 验证与单元测试
 
-1. 在 `tests/` 目录下新增一个测试脚本 `tests/27_custom.l`；
+1. 在 `tests/` 目录下新增一个测试脚本 `tests/31_custom.l`；
 2. 运行测试套件：
    ```powershell
-   gcc -O2 -Isrc/include src/core/*.c src/stdlib/*.c -lws2_32 -lwininet -o l.exe
-   ./l.exe tests/27_custom.l
+   gcc -O2 -Wall -Wextra -Isrc/include src/core/*.c src/stdlib/*.c src/main/main.c -lwininet -lws2_32 -static -o l.exe
+   ./l.exe tests/31_custom.l
+   powershell -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1
    ```
-3. 确保现有 26 项回归测试 100% PASS！
+3. 确保现有 30 项回归测试 100% PASS！

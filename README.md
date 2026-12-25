@@ -6,7 +6,7 @@
 
 **一门用纯 C99 从零实现的超轻量级嵌入式（ESP32）与通用脚本语言**
 
-[![Version](https://img.shields.io/badge/version-0.1.14-38bdf8.svg)](src/include/version.h)
+[![Version](https://img.shields.io/badge/version-0.2.1-38bdf8.svg)](src/include/version.h)
 [![Standard](https://img.shields.io/badge/C-C99%20Zero%20Deps-2563eb.svg)](main.c)
 [![Platform](https://img.shields.io/badge/platform-ESP32%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS-22c55e.svg)](l_hal.h)
 [![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.x%20Ready-f97316.svg)](esp32/)
@@ -173,7 +173,7 @@ l -v, --version             # 查看版本号
 直接运行 `l` 进入交互式环境，末尾的 `;` 可省略，支持自动识别跨行 `{ ... }` 代码块：
 
 ```text
-L 0.1.14 (Dec 7 2026, 12:00:00) [GCC 16.2.0 64 bit] on win32
+L 0.2.1 (Dec 7 2026, 12:00:00) [GCC 16.2.0 64 bit] on win32
 Type "help", "copyright", "license" or "exit" for more information.
 ESP32 快捷命令: ports() | upload("COM3", "main.l") | connect("COM3") | help("esp32")
 >>> help()                  // 查看所有函数分组、常量与 ESP32 快捷操作总览
@@ -403,8 +403,10 @@ lang/
 ├── assets/                  # 项目图标 (L = Li × Language)
 ├── docs/                    # 开发日志与历史文档 (架构演进 / 安装记录 / 官网方案 / 历史版本说明)
 ├── editors/                 # VS Code 扩展 (语法高亮 / 悬停提示 / 定义跳转)
-├── examples/
-│   └── main.l               # ESP32 IoT 示例脚本 (WiFi + SNTP + LED)
+├── examples/                # 官方示例与纯 L 驱动 (WiFi / MQTT / OTA / L-Butler / PIR 等)
+│   ├── main.l               # ESP32 IoT 示例脚本 (WiFi + SNTP + LED)
+│   ├── smart_butler.l       # L-Butler 智能家居桌面管家
+│   └── drivers/             # SSD1306 / AHT20 / PIR / Buzzer / Scheduler / LLM 等
 ├── scripts/                 # 构建与安装脚本 (打包 Inno Setup / 安装卸载 / 版本号 / 回归测试)
 ├── simulators/              # 在线浏览器仿真器设计方案文档
 ├── site/                    # 官网静态站点
@@ -467,8 +469,11 @@ lang/
 ├── CMakeLists.txt           # 统一构建入口 (MSVC / GCC / Clang 通用)
 ├── build_msvc.bat           # MSVC 一键编译 (vswhere 自动探测 VS 安装位置)
 └── .github/workflows/
+    ├── ci.yml               # GitHub Actions 宿主机构建与 30 组回归
+    ├── release-check.yml    # 发布清单、版本号与真实 Git tag 一致性检查
+    ├── pages.yml            # 官网 GitHub Pages 部署
     ├── release-pc.yml       # GitHub Actions 多平台 PC 安装包发布工作流
-    └── esp32-firmware.yml   # GitHub Actions 云端自动编译 ESP32/C3/S3 固件工作流
+    └── esp32-firmware.yml   # GitHub Actions 云端自动编译 ESP32/C3/S3/C6 固件工作流
 ```
 
 ### 运行回归测试

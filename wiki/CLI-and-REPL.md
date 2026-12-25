@@ -23,10 +23,9 @@ L 语言提供了强大、极简的命令行终端工具 `l`，集成了**代码
 
 直接输入 `l` 进入交互式环境：
 ```text
-================================================
-  L 语言 0.1.14.202611251708 (PC 宿主环境)
-  输入 help() 查看内置帮助, 输入 exit 回车退出
-================================================
+L 0.2.1 (Nov 17 2026, 12:00:00) [GCC 16.2.0 64 bit] on win32
+Type "help", "copyright", "license" or "exit" for more information.
+ESP32 快捷命令: ports() | upload("COM3", "main.l") | connect("COM3") | help("esp32")
 >>> let name = "ESP32";
 >>> print("Hello " + name);
 Hello ESP32
