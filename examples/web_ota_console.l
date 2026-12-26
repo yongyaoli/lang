@@ -19,7 +19,7 @@ import "json";
 import "ota";
 
 let SERVER_PORT = 8090;
-let MAX_LOGS = 120;
+let MAX_LOGS = 60;
 let OTA_TOKEN = "CHANGE_ME_OTA_TOKEN";  // 占位符: 实际口令从 /flash/ota_token.txt 读取
 // WiFi 凭据不入库: 默认值仅为占位符, 板端可用 /flash/wifi.txt 覆盖
 // (第一行 SSID, 第二行 密码); PC 侧桥接服务也会从本地 .local 配置注入。
@@ -280,7 +280,18 @@ fn handle_request(client) {
         return nil;
     }
     if contains(first_line, "GET /api/logs") {
-        send_json(client, "200 OK", {"total": log_seq, "count": len(logs), "lines": logs});
+        // 流式分块发送: 避免把整份日志 (数十条, 可达 18KB) 拼成一个连续大字符串。
+        // ESP32 堆碎片化时无法申请 8~18KB 连续块, 会直接 OOM 重启;
+        // 每次只发送单条日志的 JSON (约 150~300B), 单块需求小, 稳定得多。
+        // 无 Content-Length + Connection: close: 响应体到连接关闭为止 (HTTP/1.1 合法)。
+        client.send("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n" +
+                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n" +
+                    "{\"total\":" + str(log_seq) + ",\"count\":" + str(len(logs)) + ",\"lines\":[");
+        for let i = 0; i < len(logs); i = i + 1 {
+            if i > 0 { client.send(","); }
+            client.send(JSON.stringify(logs[i]));
+        }
+        client.send("]}");
         return nil;
     }
     if contains(first_line, "GET /api/health") {
