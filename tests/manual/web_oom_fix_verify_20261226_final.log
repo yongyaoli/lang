@@ -1,0 +1,750 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:7176
+load:0x40078000,len:15564
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3904
+entry 0x40080640
+[0;32mI (31) boot: ESP-IDF v5.3.1-dirty 2nd stage bootloader[0m
+[0;32mI (31) boot: compile time Dec 26 2026 14:15:28[0m
+[0;32mI (31) boot: Multicore bootloader[0m
+[0;32mI (36) boot: chip revision: v3.1[0m
+[0;32mI (40) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (44) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (49) boot.esp32: SPI Flash Size : 4MB[0m
+[0;32mI (53) boot: Enabling RNG early entropy source...[0m
+[0;32mI (59) boot: Partition Table:[0m
+[0;32mI (62) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (70) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (77) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (85) boot:  2 factory          factory app      00 00 00010000 00200000[0m
+[0;32mI (92) boot:  3 l_script         Unknown data     01 99 00210000 00020000[0m
+[0;32mI (100) boot:  4 storage          Unknown data     01 82 00230000 00100000[0m
+[0;32mI (107) boot: End of partition table[0m
+[0;32mI (111) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=47df8h (294392) map[0m
+[0;32mI (221) esp_image: segment 1: paddr=00057e20 vaddr=3ff80063 size=00008h (     8) load[0m
+[0;32mI (221) esp_image: segment 2: paddr=00057e30 vaddr=3ffb0000 size=04100h ( 16640) load[0m
+[0;32mI (233) esp_image: segment 3: paddr=0005bf38 vaddr=40080000 size=040e0h ( 16608) load[0m
+[0;32mI (242) esp_image: segment 4: paddr=00060020 vaddr=400d0020 size=d02f4h (852724) map[0m
+[0;32mI (536) esp_image: segment 5: paddr=0013031c vaddr=400840e0 size=15de0h ( 89568) load[0m
+[0;32mI (571) esp_image: segment 6: paddr=00146104 vaddr=400c0000 size=00064h (   100) load[0m
+[0;32mI (584) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (584) boot: Disabling RNG early entropy source...[0m
+[0;32mI (596) cpu_start: Multicore app[0m
+[0;32mI (605) cpu_start: Pro cpu start user code[0m
+[0;32mI (605) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (605) app_init: Application information:[0m
+[0;32mI (608) app_init: Project name:     l_esp32_firmware[0m
+[0;32mI (613) app_init: App version:      v0.2.1-55-g3d796ae-dirty[0m
+[0;32mI (620) app_init: Compile time:     Dec 26 2026 15:37:10[0m
+[0;32mI (626) app_init: ELF file SHA256:  9ce5a00c2...[0m
+[0;32mI (631) app_init: ESP-IDF:          v5.3.1-dirty[0m
+[0;32mI (636) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (641) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (646) efuse_init: Chip rev:         v3.1[0m
+[0;32mI (651) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (658) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (664) heap_init: At 3FFBAB90 len 00025470 (149 KiB): DRAM[0m
+[0;32mI (670) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (677) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (683) heap_init: At 40099EC0 len 00006140 (24 KiB): IRAM[0m
+[0;32mI (691) spi_flash: detected chip: generic[0m
+[0;32mI (694) spi_flash: flash io: dio[0m
+[0;33mW (698) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (709) main_task: Started on CPU0[0m
+[0;32mI (719) main_task: Calling app_main()[0m
+
+================================================
+  L 语言 ESP32 固件 0.1.18.202612261316 (v5.3.1-dirty)
+  VFS 持久化存储 /flash 已挂载 (已用 0 KB / 总计 934 KB)
+  输入 help() 查看帮助, 输入 ESP32.status() 查看系统与网络状态
+================================================
+[boot] 检测到 l_script 分区脚本 (20602 字节, CRC32=0xEE2D8053)
+[boot] 1 秒内发送 Ctrl+C 可跳过自启脚本...
+[boot] 正在执行...
+[ INFO   0 s]  Web OTA Console 启动, 解释器 0.1.18.202612261316 / 平台 esp-idf
+[ INFO   0 s]  芯片 ESP32 (Xtensa LX6, 2 核 240MHz), IDF v5.3.1-dirty
+[ INFO   0 s]  正在连接 WiFi CMCC-*** ...
+I (2049) wifi:wifi driver task: 3ffeaadc, prio:23, stack:6656, core=0
+I (2059) wifi:wifi firmware version: ccaebfa
+I (2059) wifi:wifi certification version: v7.0
+I (2059) wifi:config NVS flash: enabled
+I (2059) wifi:config nano formating: disabled
+I (2059) wifi:Init data frame dynamic rx buffer num: 8
+I (2069) wifi:Init static rx mgmt buffer num: 5
+I (2069) wifi:Init management short buffer num: 32
+I (2079) wifi:Init dynamic tx buffer num: 8
+I (2079) wifi:Init static rx buffer size: 1600
+I (2089) wifi:Init static rx buffer num: 4
+I (2089) wifi:Init dynamic rx buffer num: 8
+[0;32mI (2099) wifi_init: rx ba win: 6[0m
+[0;32mI (2099) wifi_init: accept mbox: 6[0m
+[0;32mI (2099) wifi_init: tcpip mbox: 32[0m
+[0;32mI (2109) wifi_init: udp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp tx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp rx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp mss: 1440[0m
+[0;32mI (2129) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (2129) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (2139) phy_init: phy_version 4830,54550f7,Jun 20 2024,14:22:08[0m
+[0;33mW (2229) phy_init: saving new calibration data because of checksum failure, mode(0)[0m
+I (2289) wifi:mode : sta (xx:xx:xx:xx:xx:xx)
+I (2289) wifi:enable tsf
+I (2299) wifi:Set ps type: 0, coexist: 0
+
+E (2299) wifi:sta is connecting, return error
+I (4709) wifi:new:<6,1>, old:<1,0>, ap:<255,255>, sta:<6,1>, prof:1, snd_ch_cfg:0x0
+I (4709) wifi:state: init -> auth (0xb0)
+I (4839) wifi:state: auth -> assoc (0x0)
+I (4869) wifi:state: assoc -> run (0x10)
+I (5049) wifi:connected with CMCC-***, aid = 12, channel 6, 40U, bssid = xx:xx:xx:xx:xx:xx
+I (5049) wifi:security: WPA2-PSK, phy: bgn, rssi: -16
+I (5059) wifi:pm start, type: 0
+
+I (5059) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (5139) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5329) wifi:<ba-add>idx:0 (ifx:0, xx:xx:xx:xx:xx:xx), tid:5, ssn:0, winSize:64
+I (6029) wifi:<ba-add>idx:1 (ifx:0, xx:xx:xx:xx:xx:xx), tid:0, ssn:6, winSize:64
+[0;32mI (6069) esp_netif_handlers: sta ip: 192.168.10.11, mask: 255.255.255.0, gw: 192.168.10.1[0m
+[ INFO   4 s]  WiFi 已连接, IP 192.168.10.11
+[ WARN   5 s]  SNTP 跳过 (使用本地时钟): {type: "RuntimeError", message: "sntp_sync() 对时失败: 1000ms 内未从 NTP 服务器 "ntp.aliyun.com" 获取到时间。排查建议: 确认网络可访问外网 (可用 http_get 测试); 更换 NTP 服务器如 "ntp.aliyun.com"", file: "<flash:l_script>", line: 100, col: 18, fn: "<main>", func: "<main>", source: "sntp_sync("ntp.aliyun.com", 1000);", stack: ["<main> (<flash:l_script>:100:18)"]}
+[ INFO   5 s]  l_script 分区: ok / 20602B / 0xEE2D8053
+[ INFO   5 s]  HTTP 服务已监听 :8090 -> http://192.168.10.11:8090/
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ ERROR   5 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送中断: 连接可能已被对方关闭 (errno 104), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "handle_request (<flash:l_script>:275:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "handle_request (<flash:l_script>:275:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   13 s]  已接入客户端, 等待请求数据
+[ REQ   13 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   13 s]  已接入客户端, 等待请求数据
+[ ERROR   13 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   13 s]  已接入客户端, 等待请求数据
+[ REQ   13 s]  GET /api/logs HTTP/1.1 (0B)
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 292, col: 24, fn: "handle_request", func: "handle_request", source: "client.send(JSON.stringify(logs[i]));", stack: ["handle_request (<flash:l_script>:292:24)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ REQ   18 s]  GET / HTTP/1.1 (0B)
+严重错误: 内存分配失败 (Out of memory, 堆模式: libc, 池剩余: 0 字节, 请求: 6786)
+[GC-DIAG] esp_free=22732 largest=1664 gc_alloc=28597 next_gc=42895
+
+abort() was called at PC 0x400d61b7 on core 0
+
+
+Backtrace: 0x40081da2:0x3ffc0420 0x4008bc99:0x3ffc0440 0x40093ca1:0x3ffc0460 0x400d61b7:0x3ffc04d0 0x4017f979:0x3ffc04f0 0x400f3372:0x3ffc0510 0x400f23da:0x3ffc0530 0x400deafd:0x3ffc0550 0x400de5c6:0x3ffc05d0 0x400de271:0x3ffc0670 0x400de642:0x3ffc0800 0x400dd9ee:0x3ffc08a0 0x400ddb12:0x3ffc0920 0x400ddd48:0x3ffc0940 0x400dddfe:0x3ffc09b0 0x400de362:0x3ffc0a20 0x400de642:0x3ffc0bb0 0x400dd9ee:0x3ffc0c50 0x400ddb12:0x3ffc0cd0 0x400df219:0x3ffc0cf0 0x400ddace:0x3ffc0d10 0x400dda16:0x3ffc0d90 0x400ddb12:0x3ffc0e10 0x400ddd48:0x3ffc0e30 0x400dddfe:0x3ffc0ea0 0x400de362:0x3ffc0f10 0x400de642:0x3ffc10a0 0x400dd9ee:0x3ffc1140 0x400ddb12:0x3ffc11c0 0x400df219:0x3ffc11e0 0x400df279:0x3ffc1200 0x400dda86:0x3ffc1290 0x400ddb12:0x3ffc1310 0x400df219:0x3ffc1330 0x400ddace:0x3ffc1350 0x400dda16:0x3ffc13d0 0x400ddb12:0x3ffc1450 0x400df219:0x3ffc1470 0x400ddace:0x3ffc1490 0x400dda16:0x3ffc1510 0x400ddb12:0x3ffc1590 0x400df219:0x3ffc15b0 0x400ddace:0x3ffc15d0 0x400df35a:0x3ffc1650 0x400dda66:0x3ffc1680 0x400df4dc:0x3ffc1700 0x400e62bf:0x3ffc1750 0x400ddfa6:0x3ffc17b0 0x400de2b2:0x3ffc1940 0x400de642:0x3ffc1ad0 0x400dd9ee:0x3ffc1b70 0x400df5c0:0x3ffc1bf0 0x400db32d:0x3ffc1c30 0x400db60a:0x3ffc1c60 0x4019e0c0:0x3ffc20a0 0x4008c861:0x3ffc20c0
+
+
+
+
+ELF file SHA256: 9ce5a00c2
+
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:7176
+load:0x40078000,len:15564
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3904
+entry 0x40080640
+[0;32mI (31) boot: ESP-IDF v5.3.1-dirty 2nd stage bootloader[0m
+[0;32mI (31) boot: compile time Dec 26 2026 14:15:28[0m
+[0;32mI (31) boot: Multicore bootloader[0m
+[0;32mI (36) boot: chip revision: v3.1[0m
+[0;32mI (40) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (44) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (49) boot.esp32: SPI Flash Size : 4MB[0m
+[0;32mI (53) boot: Enabling RNG early entropy source...[0m
+[0;32mI (59) boot: Partition Table:[0m
+[0;32mI (62) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (70) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (77) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (85) boot:  2 factory          factory app      00 00 00010000 00200000[0m
+[0;32mI (92) boot:  3 l_script         Unknown data     01 99 00210000 00020000[0m
+[0;32mI (99) boot:  4 storage          Unknown data     01 82 00230000 00100000[0m
+[0;32mI (107) boot: End of partition table[0m
+[0;32mI (111) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=47df8h (294392) map[0m
+[0;32mI (221) esp_image: segment 1: paddr=00057e20 vaddr=3ff80063 size=00008h (     8) load[0m
+[0;32mI (221) esp_image: segment 2: paddr=00057e30 vaddr=3ffb0000 size=04100h ( 16640) load[0m
+[0;32mI (233) esp_image: segment 3: paddr=0005bf38 vaddr=40080000 size=040e0h ( 16608) load[0m
+[0;32mI (242) esp_image: segment 4: paddr=00060020 vaddr=400d0020 size=d02f4h (852724) map[0m
+[0;32mI (536) esp_image: segment 5: paddr=0013031c vaddr=400840e0 size=15de0h ( 89568) load[0m
+[0;32mI (571) esp_image: segment 6: paddr=00146104 vaddr=400c0000 size=00064h (   100) load[0m
+[0;32mI (584) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (584) boot: Disabling RNG early entropy source...[0m
+[0;32mI (596) cpu_start: Multicore app[0m
+[0;32mI (605) cpu_start: Pro cpu start user code[0m
+[0;32mI (605) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (605) app_init: Application information:[0m
+[0;32mI (608) app_init: Project name:     l_esp32_firmware[0m
+[0;32mI (613) app_init: App version:      v0.2.1-55-g3d796ae-dirty[0m
+[0;32mI (620) app_init: Compile time:     Dec 26 2026 15:37:10[0m
+[0;32mI (626) app_init: ELF file SHA256:  9ce5a00c2...[0m
+[0;32mI (631) app_init: ESP-IDF:          v5.3.1-dirty[0m
+[0;32mI (636) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (641) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (646) efuse_init: Chip rev:         v3.1[0m
+[0;32mI (651) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (658) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (664) heap_init: At 3FFBAB90 len 00025470 (149 KiB): DRAM[0m
+[0;32mI (670) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (677) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (683) heap_init: At 40099EC0 len 00006140 (24 KiB): IRAM[0m
+[0;32mI (691) spi_flash: detected chip: generic[0m
+[0;32mI (694) spi_flash: flash io: dio[0m
+[0;33mW (698) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (709) main_task: Started on CPU0[0m
+[0;32mI (719) main_task: Calling app_main()[0m
+
+================================================
+  L 语言 ESP32 固件 0.1.18.202612261316 (v5.3.1-dirty)
+  VFS 持久化存储 /flash 已挂载 (已用 0 KB / 总计 934 KB)
+  输入 help() 查看帮助, 输入 ESP32.status() 查看系统与网络状态
+================================================
+[boot] 检测到 l_script 分区脚本 (20602 字节, CRC32=0xEE2D8053)
+[boot] 1 秒内发送 Ctrl+C 可跳过自启脚本...
+[boot] 正在执行...
+[ INFO   0 s]  Web OTA Console 启动, 解释器 0.1.18.202612261316 / 平台 esp-idf
+[ INFO   0 s]  芯片 ESP32 (Xtensa LX6, 2 核 240MHz), IDF v5.3.1-dirty
+[ INFO   0 s]  正在连接 WiFi CMCC-*** ...
+I (2049) wifi:wifi driver task: 3ffeaadc, prio:23, stack:6656, core=0
+I (2059) wifi:wifi firmware version: ccaebfa
+I (2059) wifi:wifi certification version: v7.0
+I (2059) wifi:config NVS flash: enabled
+I (2059) wifi:config nano formating: disabled
+I (2059) wifi:Init data frame dynamic rx buffer num: 8
+I (2069) wifi:Init static rx mgmt buffer num: 5
+I (2069) wifi:Init management short buffer num: 32
+I (2079) wifi:Init dynamic tx buffer num: 8
+I (2079) wifi:Init static rx buffer size: 1600
+I (2089) wifi:Init static rx buffer num: 4
+I (2089) wifi:Init dynamic rx buffer num: 8
+[0;32mI (2099) wifi_init: rx ba win: 6[0m
+[0;32mI (2099) wifi_init: accept mbox: 6[0m
+[0;32mI (2099) wifi_init: tcpip mbox: 32[0m
+[0;32mI (2109) wifi_init: udp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp tx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp rx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp mss: 1440[0m
+[0;32mI (2129) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (2129) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (2139) phy_init: phy_version 4830,54550f7,Jun 20 2024,14:22:08[0m
+I (2229) wifi:mode : sta (xx:xx:xx:xx:xx:xx)
+I (2229) wifi:enable tsf
+I (2229) wifi:Set ps type: 0, coexist: 0
+
+E (2229) wifi:sta is connecting, return error
+I (4639) wifi:new:<6,1>, old:<1,0>, ap:<255,255>, sta:<6,1>, prof:1, snd_ch_cfg:0x0
+I (4649) wifi:state: init -> auth (0xb0)
+I (4789) wifi:state: auth -> assoc (0x0)
+I (4809) wifi:state: assoc -> run (0x10)
+I (4969) wifi:connected with CMCC-***, aid = 12, channel 6, 40U, bssid = xx:xx:xx:xx:xx:xx
+I (4969) wifi:security: WPA2-PSK, phy: bgn, rssi: -17
+I (4969) wifi:pm start, type: 0
+
+I (4969) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (5059) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5249) wifi:<ba-add>idx:0 (ifx:0, xx:xx:xx:xx:xx:xx), tid:5, ssn:0, winSize:64
+I (5319) wifi:<ba-add>idx:1 (ifx:0, xx:xx:xx:xx:xx:xx), tid:0, ssn:4, winSize:64
+[0;32mI (5979) esp_netif_handlers: sta ip: 192.168.10.11, mask: 255.255.255.0, gw: 192.168.10.1[0m
+[ INFO   4 s]  WiFi 已连接, IP 192.168.10.11
+[ WARN   5 s]  SNTP 跳过 (使用本地时钟): {type: "RuntimeError", message: "sntp_sync() 对时失败: 1000ms 内未从 NTP 服务器 "ntp.aliyun.com" 获取到时间。排查建议: 确认网络可访问外网 (可用 http_get 测试); 更换 NTP 服务器如 "ntp.aliyun.com"", file: "<flash:l_script>", line: 100, col: 18, fn: "<main>", func: "<main>", source: "sntp_sync("ntp.aliyun.com", 1000);", stack: ["<main> (<flash:l_script>:100:18)"]}
+[ INFO   5 s]  l_script 分区: ok / 20602B / 0xEE2D8053
+[ INFO   5 s]  HTTP 服务已监听 :8090 -> http://192.168.10.11:8090/
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "handle_request (<flash:l_script>:275:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET / HTTP/1.1 (0B)
+[ ERROR   17 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "handle_request (<flash:l_script>:275:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   17 s]  已接入客户端, 等待请求数据
+[ REQ   17 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   17 s]  已接入客户端, 等待请求数据
+[ ERROR   17 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s] 
+abort() was called at PC 0x40082fc3 on core 0
+
+
+Backtrace: 0x40081da2:0x3ffc0620 0x4008bc99:0x3ffc0640 0x40093ca1:0x3ffc0660 0x40082fc3:0x3ffc06d0 0x400831be:0x3ffc06f0 0x40192435:0x3ffc0710 0x4018f5ae:0x3ffc0830 0x401814b3:0x3ffc0b50 0x400df832:0x3ffc0ba0 0x400ddb6b:0x3ffc0bd0 0x400dddfe:0x3ffc0c40 0x400de362:0x3ffc0cb0 0x400de642:0x3ffc0e40 0x400dd9ee:0x3ffc0ee0 0x400ddb12:0x3ffc0f60 0x400ddd48:0x3ffc0f80 0x400dddfe:0x3ffc0ff0 0x400de362:0x3ffc1060 0x400de642:0x3ffc11f0 0x400dd9ee:0x3ffc1290 0x400ddb12:0x3ffc1310 0x400df219:0x3ffc1330 0x400ddace:0x3ffc1350 0x400dda16:0x3ffc13d0 0x400ddb12:0x3ffc1450 0x400df219:0x3ffc1470 0x400ddace:0x3ffc1490 0x400dda16:0x3ffc1510 0x400ddb12:0x3ffc1590 0x400df219:0x3ffc15b0 0x400ddace:0x3ffc15d0 0x400df35a:0x3ffc1650 0x400dda66:0x3ffc1680 0x400df4dc:0x3ffc1700 0x400e62bf:0x3ffc1750 0x400ddfa6:0x3ffc17b0 0x400de2b2:0x3ffc1940 0x400de642:0x3ffc1ad0 0x400dd9ee:0x3ffc1b70 0x400df5c0:0x3ffc1bf0 0x400db32d:0x3ffc1c30 0x400db60a:0x3ffc1c60 0x4019e0c0:0x3ffc20a0 0x4008c861:0x3ffc20c0
+
+
+
+
+ELF file SHA256: 9ce5a00c2
+
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:7176
+load:0x40078000,len:15564
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3904
+entry 0x40080640
+[0;32mI (31) boot: ESP-IDF v5.3.1-dirty 2nd stage bootloader[0m
+[0;32mI (31) boot: compile time Dec 26 2026 14:15:28[0m
+[0;32mI (31) boot: Multicore bootloader[0m
+[0;32mI (36) boot: chip revision: v3.1[0m
+[0;32mI (40) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (44) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (49) boot.esp32: SPI Flash Size : 4MB[0m
+[0;32mI (53) boot: Enabling RNG early entropy source...[0m
+[0;32mI (59) boot: Partition Table:[0m
+[0;32mI (62) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (70) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (77) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (85) boot:  2 factory          factory app      00 00 00010000 00200000[0m
+[0;32mI (92) boot:  3 l_script         Unknown data     01 99 00210000 00020000[0m
+[0;32mI (99) boot:  4 storage          Unknown data     01 82 00230000 00100000[0m
+[0;32mI (107) boot: End of partition table[0m
+[0;32mI (111) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=47df8h (294392) map[0m
+[0;32mI (221) esp_image: segment 1: paddr=00057e20 vaddr=3ff80063 size=00008h (     8) load[0m
+[0;32mI (221) esp_image: segment 2: paddr=00057e30 vaddr=3ffb0000 size=04100h ( 16640) load[0m
+[0;32mI (233) esp_image: segment 3: paddr=0005bf38 vaddr=40080000 size=040e0h ( 16608) load[0m
+[0;32mI (242) esp_image: segment 4: paddr=00060020 vaddr=400d0020 size=d02f4h (852724) map[0m
+[0;32mI (536) esp_image: segment 5: paddr=0013031c vaddr=400840e0 size=15de0h ( 89568) load[0m
+[0;32mI (571) esp_image: segment 6: paddr=00146104 vaddr=400c0000 size=00064h (   100) load[0m
+[0;32mI (584) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (584) boot: Disabling RNG early entropy source...[0m
+[0;32mI (596) cpu_start: Multicore app[0m
+[0;32mI (605) cpu_start: Pro cpu start user code[0m
+[0;32mI (605) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (605) app_init: Application information:[0m
+[0;32mI (608) app_init: Project name:     l_esp32_firmware[0m
+[0;32mI (613) app_init: App version:      v0.2.1-55-g3d796ae-dirty[0m
+[0;32mI (620) app_init: Compile time:     Dec 26 2026 15:37:10[0m
+[0;32mI (626) app_init: ELF file SHA256:  9ce5a00c2...[0m
+[0;32mI (631) app_init: ESP-IDF:          v5.3.1-dirty[0m
+[0;32mI (636) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (641) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (646) efuse_init: Chip rev:         v3.1[0m
+[0;32mI (651) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (658) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (664) heap_init: At 3FFBAB90 len 00025470 (149 KiB): DRAM[0m
+[0;32mI (670) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (677) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (683) heap_init: At 40099EC0 len 00006140 (24 KiB): IRAM[0m
+[0;32mI (691) spi_flash: detected chip: generic[0m
+[0;32mI (694) spi_flash: flash io: dio[0m
+[0;33mW (698) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (709) main_task: Started on CPU0[0m
+[0;32mI (719) main_task: Calling app_main()[0m
+
+================================================
+  L 语言 ESP32 固件 0.1.18.202612261316 (v5.3.1-dirty)
+  VFS 持久化存储 /flash 已挂载 (已用 0 KB / 总计 934 KB)
+  输入 help() 查看帮助, 输入 ESP32.status() 查看系统与网络状态
+================================================
+[boot] 检测到 l_script 分区脚本 (20602 字节, CRC32=0xEE2D8053)
+[boot] 1 秒内发送 Ctrl+C 可跳过自启脚本...
+[boot] 正在执行...
+[ INFO   0 s]  Web OTA Console 启动, 解释器 0.1.18.202612261316 / 平台 esp-idf
+[ INFO   0 s]  芯片 ESP32 (Xtensa LX6, 2 核 240MHz), IDF v5.3.1-dirty
+[ INFO   0 s]  正在连接 WiFi CMCC-*** ...
+I (2049) wifi:wifi driver task: 3ffeaadc, prio:23, stack:6656, core=0
+I (2059) wifi:wifi firmware version: ccaebfa
+I (2059) wifi:wifi certification version: v7.0
+I (2059) wifi:config NVS flash: enabled
+I (2059) wifi:config nano formating: disabled
+I (2059) wifi:Init data frame dynamic rx buffer num: 8
+I (2069) wifi:Init static rx mgmt buffer num: 5
+I (2069) wifi:Init management short buffer num: 32
+I (2079) wifi:Init dynamic tx buffer num: 8
+I (2079) wifi:Init static rx buffer size: 1600
+I (2089) wifi:Init static rx buffer num: 4
+I (2089) wifi:Init dynamic rx buffer num: 8
+[0;32mI (2099) wifi_init: rx ba win: 6[0m
+[0;32mI (2099) wifi_init: accept mbox: 6[0m
+[0;32mI (2099) wifi_init: tcpip mbox: 32[0m
+[0;32mI (2109) wifi_init: udp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp tx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp rx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp mss: 1440[0m
+[0;32mI (2129) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (2129) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (2139) phy_init: phy_version 4830,54550f7,Jun 20 2024,14:22:08[0m
+[0;33mW (2219) phy_init: saving new calibration data because of checksum failure, mode(0)[0m
+I (2249) wifi:mode : sta (xx:xx:xx:xx:xx:xx)
+I (2249) wifi:enable tsf
+I (2259) wifi:Set ps type: 0, coexist: 0
+
+E (2259) wifi:sta is connecting, return error
+I (4669) wifi:new:<6,1>, old:<1,0>, ap:<255,255>, sta:<6,1>, prof:1, snd_ch_cfg:0x0
+I (4669) wifi:state: init -> auth (0xb0)
+I (4799) wifi:state: auth -> assoc (0x0)
+I (4839) wifi:state: assoc -> run (0x10)
+I (4969) wifi:connected with CMCC-***, aid = 12, channel 6, 40U, bssid = xx:xx:xx:xx:xx:xx
+I (4969) wifi:security: WPA2-PSK, phy: bgn, rssi: -17
+I (4979) wifi:pm start, type: 0
+
+I (4979) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (5039) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5349) wifi:<ba-add>idx:0 (ifx:0, xx:xx:xx:xx:xx:xx), tid:5, ssn:0, winSize:64
+I (5849) wifi:<ba-add>idx:1 (ifx:0, xx:xx:xx:xx:xx:xx), tid:0, ssn:6, winSize:64
+[0;32mI (6489) esp_netif_handlers: sta ip: 192.168.10.11, mask: 255.255.255.0, gw: 192.168.10.1[0m
+[ INFO   4 s]  WiFi 已连接, IP 192.168.10.11
+[ WARN   5 s]  SNTP 跳过 (使用本地时钟): {type: "RuntimeError", message: "sntp_sync() 对时失败: 1000ms 内未从 NTP 服务器 "ntp.aliyun.com" 获取到时间。排查建议: 确认网络可访问外网 (可用 http_get 测试); 更换 NTP 服务器如 "ntp.aliyun.com"", file: "<flash:l_script>", line: 100, col: 18, fn: "<main>", func: "<main>", source: "sntp_sync("ntp.aliyun.com", 1000);", stack: ["<main> (<flash:l_script>:100:18)"]}
+[ INFO   5 s]  l_script 分区: ok / 20602B / 0xEE2D8053
+[ INFO   5 s]  HTTP 服务已监听 :8090 -> http://192.168.10.11:8090/
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   7 s]  已接入客户端, 等待请求数据
+[ REQ   7 s]  GET / HTTP/1.1 (0B)
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "handle_request (<flash:l_script>:275:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ ERROR   12 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   12 s]  已接入客户端, 等待请求数据
+[ REQ   12 s]  GET /api/info HTTP/1.1 (0B)
+[ ERROR   17 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.send() 发送失败: 发送超时: 对端可能已关闭连接 (errno 116), 连接可能已被对方关闭", file: "<flash:l_script>", line: 213, col: 16, fn: "send_http", func: "send_http", source: "client.send("HTTP/1.1 " + code_text + "\r\nContent-Type: " + ctype + "; charset=utf-8\r\n" +", stack: ["send_http (<flash:l_script>:213:16)", "send_json (<flash:l_script>:219:14)", "handle_request (<flash:l_script>:279:18)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   17 s]  已接入客户端, 等待请求数据
+[ ERROR   18 s]  请求处理异常: {type: "RuntimeError", message: "Tcp.recv() 内存不足, 无法分配 2048 字节接收缓冲", file: "<flash:l_script>", line: 196, col: 26, fn: "read_request", func: "read_request", source: "let raw = client.recv(2048, 800);", stack: ["read_request (<flash:l_script>:196:26)", "handle_request (<flash:l_script>:263:27)", "<main> (<flash:l_script>:371:31)"]}
+[ REQ   18 s]  已接入客户端, 等待请求数据
+[ REQ   18 s]  GET /api/logs HTTP/1.1 (0B)
+严重错误: 内存扩容失败 (Out of memory, 堆模式: libc, 池剩余: 0 字节)
+[GC-DIAG] esp_free=704 largest=84 gc_alloc=39968 next_gc=41268
+
+abort() was called at PC 0x400d61b7 on core 0
+
+
+Backtrace: 0x40081da2:0x3ffc00a0 0x4008bc99:0x3ffc00c0 0x40093ca1:0x3ffc00e0 0x400d61b7:0x3ffc0150 0x4017f979:0x3ffc0170 0x400f342a:0x3ffc0190 0x400f2672:0x3ffc01b0 0x400dc653:0x3ffc01f0 0x400dca7a:0x3ffc0500 0x400dce79:0x3ffc0530 0x400ec299:0x3ffc07a0 0x400ddfa6:0x3ffc0890 0x400de2b2:0x3ffc0a20 0x400de642:0x3ffc0bb0 0x400dd9ee:0x3ffc0c50 0x400ddb12:0x3ffc0cd0 0x400df219:0x3ffc0cf0 0x400ddace:0x3ffc0d10 0x400dda16:0x3ffc0d90 0x400ddb12:0x3ffc0e10 0x400ddd48:0x3ffc0e30 0x400dddfe:0x3ffc0ea0 0x400de362:0x3ffc0f10 0x400de642:0x3ffc10a0 0x400dd9ee:0x3ffc1140 0x400ddb12:0x3ffc11c0 0x400df219:0x3ffc11e0 0x400df279:0x3ffc1200 0x400dda86:0x3ffc1290 0x400ddb12:0x3ffc1310 0x400df219:0x3ffc1330 0x400ddace:0x3ffc1350 0x400dda16:0x3ffc13d0 0x400ddb12:0x3ffc1450 0x400df219:0x3ffc1470 0x400ddace:0x3ffc1490 0x400dda16:0x3ffc1510 0x400ddb12:0x3ffc1590 0x400df219:0x3ffc15b0 0x400ddace:0x3ffc15d0 0x400df35a:0x3ffc1650 0x400dda66:0x3ffc1680 0x400df4dc:0x3ffc1700 0x400e62bf:0x3ffc1750 0x400ddfa6:0x3ffc17b0 0x400de2b2:0x3ffc1940 0x400de642:0x3ffc1ad0 0x400dd9ee:0x3ffc1b70 0x400df5c0:0x3ffc1bf0 0x400db32d:0x3ffc1c30 0x400db60a:0x3ffc1c60 0x4019e0c0:0x3ffc20a0 0x4008c861:0x3ffc20c0
+
+
+
+
+ELF file SHA256: 9ce5a00c2
+
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:7176
+load:0x40078000,len:15564
+ho 0 tail 12 room 4
+load:0x40080400,len:4
+load:0x40080404,len:3904
+entry 0x40080640
+[0;32mI (31) boot: ESP-IDF v5.3.1-dirty 2nd stage bootloader[0m
+[0;32mI (31) boot: compile time Dec 26 2026 14:15:28[0m
+[0;32mI (31) boot: Multicore bootloader[0m
+[0;32mI (36) boot: chip revision: v3.1[0m
+[0;32mI (40) boot.esp32: SPI Speed      : 40MHz[0m
+[0;32mI (44) boot.esp32: SPI Mode       : DIO[0m
+[0;32mI (49) boot.esp32: SPI Flash Size : 4MB[0m
+[0;32mI (53) boot: Enabling RNG early entropy source...[0m
+[0;32mI (59) boot: Partition Table:[0m
+[0;32mI (62) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (70) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (77) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (85) boot:  2 factory          factory app      00 00 00010000 00200000[0m
+[0;32mI (92) boot:  3 l_script         Unknown data     01 99 00210000 00020000[0m
+[0;32mI (99) boot:  4 storage          Unknown data     01 82 00230000 00100000[0m
+[0;32mI (107) boot: End of partition table[0m
+[0;32mI (111) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=47df8h (294392) map[0m
+[0;32mI (221) esp_image: segment 1: paddr=00057e20 vaddr=3ff80063 size=00008h (     8) load[0m
+[0;32mI (221) esp_image: segment 2: paddr=00057e30 vaddr=3ffb0000 size=04100h ( 16640) load[0m
+[0;32mI (233) esp_image: segment 3: paddr=0005bf38 vaddr=40080000 size=040e0h ( 16608) load[0m
+[0;32mI (242) esp_image: segment 4: paddr=00060020 vaddr=400d0020 size=d02f4h (852724) map[0m
+[0;32mI (536) esp_image: segment 5: paddr=0013031c vaddr=400840e0 size=15de0h ( 89568) load[0m
+[0;32mI (571) esp_image: segment 6: paddr=00146104 vaddr=400c0000 size=00064h (   100) load[0m
+[0;32mI (584) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (584) boot: Disabling RNG early entropy source...[0m
+[0;32mI (596) cpu_start: Multicore app[0m
+[0;32mI (605) cpu_start: Pro cpu start user code[0m
+[0;32mI (605) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (605) app_init: Application information:[0m
+[0;32mI (608) app_init: Project name:     l_esp32_firmware[0m
+[0;32mI (613) app_init: App version:      v0.2.1-55-g3d796ae-dirty[0m
+[0;32mI (620) app_init: Compile time:     Dec 26 2026 15:37:10[0m
+[0;32mI (626) app_init: ELF file SHA256:  9ce5a00c2...[0m
+[0;32mI (631) app_init: ESP-IDF:          v5.3.1-dirty[0m
+[0;32mI (636) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (641) efuse_init: Max chip rev:     v3.99 [0m
+[0;32mI (646) efuse_init: Chip rev:         v3.1[0m
+[0;32mI (651) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (658) heap_init: At 3FFAE6E0 len 00001920 (6 KiB): DRAM[0m
+[0;32mI (664) heap_init: At 3FFBAB90 len 00025470 (149 KiB): DRAM[0m
+[0;32mI (670) heap_init: At 3FFE0440 len 00003AE0 (14 KiB): D/IRAM[0m
+[0;32mI (677) heap_init: At 3FFE4350 len 0001BCB0 (111 KiB): D/IRAM[0m
+[0;32mI (683) heap_init: At 40099EC0 len 00006140 (24 KiB): IRAM[0m
+[0;32mI (691) spi_flash: detected chip: generic[0m
+[0;32mI (694) spi_flash: flash io: dio[0m
+[0;33mW (698) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (709) main_task: Started on CPU0[0m
+[0;32mI (719) main_task: Calling app_main()[0m
+
+================================================
+  L 语言 ESP32 固件 0.1.18.202612261316 (v5.3.1-dirty)
+  VFS 持久化存储 /flash 已挂载 (已用 0 KB / 总计 934 KB)
+  输入 help() 查看帮助, 输入 ESP32.status() 查看系统与网络状态
+================================================
+[boot] 检测到 l_script 分区脚本 (20602 字节, CRC32=0xEE2D8053)
+[boot] 1 秒内发送 Ctrl+C 可跳过自启脚本...
+[boot] 正在执行...
+[ INFO   0 s]  Web OTA Console 启动, 解释器 0.1.18.202612261316 / 平台 esp-idf
+[ INFO   0 s]  芯片 ESP32 (Xtensa LX6, 2 核 240MHz), IDF v5.3.1-dirty
+[ INFO   0 s]  正在连接 WiFi CMCC-*** ...
+I (2049) wifi:wifi driver task: 3ffeaadc, prio:23, stack:6656, core=0
+I (2059) wifi:wifi firmware version: ccaebfa
+I (2059) wifi:wifi certification version: v7.0
+I (2059) wifi:config NVS flash: enabled
+I (2059) wifi:config nano formating: disabled
+I (2059) wifi:Init data frame dynamic rx buffer num: 8
+I (2069) wifi:Init static rx mgmt buffer num: 5
+I (2069) wifi:Init management short buffer num: 32
+I (2079) wifi:Init dynamic tx buffer num: 8
+I (2079) wifi:Init static rx buffer size: 1600
+I (2089) wifi:Init static rx buffer num: 4
+I (2089) wifi:Init dynamic rx buffer num: 8
+[0;32mI (2099) wifi_init: rx ba win: 6[0m
+[0;32mI (2099) wifi_init: accept mbox: 6[0m
+[0;32mI (2099) wifi_init: tcpip mbox: 32[0m
+[0;32mI (2109) wifi_init: udp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp mbox: 6[0m
+[0;32mI (2109) wifi_init: tcp tx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp rx win: 5760[0m
+[0;32mI (2119) wifi_init: tcp mss: 1440[0m
+[0;32mI (2129) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (2129) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (2139) phy_init: phy_version 4830,54550f7,Jun 20 2024,14:22:08[0m
+[0;33mW (2219) phy_init: saving new calibration data because of checksum failure, mode(0)[0m
+I (2279) wifi:mode : sta (xx:xx:xx:xx:xx:xx)
+I (2279) wifi:enable tsf
+I (2289) wifi:Set ps type: 0, coexist: 0
+
+E (2289) wifi:sta is connecting, return error
+I (4699) wifi:new:<6,1>, old:<1,0>, ap:<255,255>, sta:<6,1>, prof:1, snd_ch_cfg:0x0
+I (4699) wifi:state: init -> auth (0xb0)
+I (4829) wifi:state: auth -> assoc (0x0)
+I (4859) wifi:state: assoc -> run (0x10)
+I (4999) wifi:connected with CMCC-***, aid = 12, channel 6, 40U, bssid = xx:xx:xx:xx:xx:xx
+I (5009) wifi:security: WPA2-PSK, phy: bgn, rssi: -17
+I (5009) wifi:pm start, type: 0
+
+I (5009) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us
+I (5079) wifi:AP's beacon interval = 102400 us, DTIM period = 1
+I (5389) wifi:<ba-add>idx:0 (ifx:0, xx:xx:xx:xx:xx:xx), tid:5, ssn:0, winSize:64
+I (5599) wifi:<ba-add>idx:1 (ifx:0, xx:xx:xx:xx:xx:xx), tid:0, ssn:6, winSize:64
+[0;32mI (6519) esp_netif_handlers: sta ip: 192.168.10.11, mask: 255.255.255.0, gw: 192.168.10.1[0m
+[ INFO   4 s]  WiFi 已连接, IP 192.168.10.11
+[ WARN   5 s]  SNTP 跳过 (使用本地时钟): {type: "RuntimeError", message: "sntp_sync() 对时失败: 1000ms 内未从 NTP 服务器 "ntp.aliyun.com" 获取到时间。排查建议: 确认网络可访问外网 (可用 http_get 测试); 更换 NTP 服务器如 "ntp.aliyun.com"", file: "<flash:l_script>", line: 100, col: 18, fn: "<main>", func: "<main>", source: "sntp_sync("ntp.aliyun.com", 1000);", stack: ["<main> (<flash:l_script>:100:18)"]}
+[ INFO   5 s]  l_script 分区: ok / 20602B / 0xEE2D8053
+[ INFO   5 s]  HTTP 服务已监听 :8090 -> http://192.168.10.11:8090/
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET / HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   5 s]  已接入客户端, 等待请求数据
+[ REQ   5 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET / HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/info HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/health HTTP/1.1 (0B)
+[ REQ   6 s]  已接入客户端, 等待请求数据
+[ REQ   6 s]  GET /api/logs HTTP/1.1 (0B)
