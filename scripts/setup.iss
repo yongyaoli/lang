@@ -3,7 +3,7 @@
 
 #define MyAppName "L 语言"
 #define MyAppEnglishName "L-Language"
-#define MyAppVersion "0.1.17.202612251429"
+#define MyAppVersion "0.1.18.202612261316"
 #define MyAppPublisher "L Language Project"
 #define MyAppExeName "l.exe"
 
