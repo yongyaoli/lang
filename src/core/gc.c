@@ -4,12 +4,29 @@
 #include "value.h"
 #include "bytecode.h"
 #include "l_heap.h"
+#include "l_config.h"
+#if L_PLATFORM_ESP_IDF
+#include "esp_system.h"
+#include "esp_heap_caps.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define GC_INITIAL_THRESHOLD (1024 * 64)   /* 初始触发阈值: 64KB */
+#if L_PLATFORM_ESP_IDF
+static void gc_diag_heap(const Interp *in) {
+    fprintf(stderr, "[GC-DIAG] esp_free=%u largest=%u gc_alloc=%u next_gc=%u\n",
+            (unsigned)esp_get_free_heap_size(),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT),
+            in ? (unsigned)in->bytes_allocated : 0u,
+            in ? (unsigned)in->next_gc : 0u);
+}
+#else
+static void gc_diag_heap(const Interp *in) { (void)in; }
+#endif
+
+#define GC_INITIAL_THRESHOLD L_GC_INIT_THRESHOLD  /* 与平台配置一致, 不再硬编码 64KB */
 #define L_HEAP_GC_HEADROOM (4 * 1024)      /* 静态池剩余水位线: 低于此值提前回收 */
 
 /* 前向声明 */
@@ -55,8 +72,9 @@ void *gc_alloc(Interp *in, size_t size, ObjType type) {
         gc_collect(in);
         obj = (GcObj *)l_heap_alloc(size);
         if (!obj) {
-            fprintf(stderr, "严重错误: 内存分配失败 (Out of memory, 堆模式: %s, 池剩余: %u 字节)\n",
-                    l_heap_mode(), (unsigned)l_heap_free_bytes());
+            fprintf(stderr, "严重错误: 内存分配失败 (Out of memory, 堆模式: %s, 池剩余: %u 字节, 请求: %u)\n",
+                    l_heap_mode(), (unsigned)l_heap_free_bytes(), (unsigned)size);
+            gc_diag_heap(in);
             exit(1);
         }
     }
@@ -77,6 +95,7 @@ void *gc_realloc(Interp *in, void *p, size_t n) {
     if (!in) {
         fprintf(stderr, "严重错误: 内存扩容失败 (Out of memory, 请求 %zu 字节, 池剩余 %u)\n",
                 n, (unsigned)l_heap_free_bytes());
+        gc_diag_heap(NULL);
         l_heap_debug_dump();
         exit(1);
     }
@@ -85,6 +104,7 @@ void *gc_realloc(Interp *in, void *p, size_t n) {
     if (!np) {
         fprintf(stderr, "严重错误: 内存扩容失败 (Out of memory, 堆模式: %s, 池剩余: %u 字节)\n",
                 l_heap_mode(), (unsigned)l_heap_free_bytes());
+        gc_diag_heap(in);
         exit(1);
     }
     return np;
@@ -305,8 +325,10 @@ void gc_collect(Interp *in) {
         }
     }
 
-    /* 3. 动态调整下一次 GC 阈值: 当前存活字节的 2 倍 */
-    in->next_gc = in->bytes_allocated * 2;
+    /* 3. 动态调整下一次 GC 阈值: 当前存活字节的 1.5 倍, 下限为平台初始阈值。
+     * 旧版硬编码 2 倍 + 64KB 下限, 在 ESP32 上首次 GC 后阈值被拉到 64KB,
+     * 超过系统可用堆, 导致后续 GC 迟迟不触发而突发 OOM。 */
+    in->next_gc = in->bytes_allocated * 3 / 2;
     if (in->next_gc < GC_INITIAL_THRESHOLD) {
         in->next_gc = GC_INITIAL_THRESHOLD;
     }

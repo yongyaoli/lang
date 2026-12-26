@@ -66,13 +66,15 @@
 
 /* ================= 3. 运行时与内存参数配置 ================= */
 
-/* 初始 GC 触发阈值 (字节): ESP32-S3 默认 64KB, 其它 ESP32 默认 32KB, PC 宿主默认 1MB */
+/* 初始 GC 触发阈值 (字节): ESP32-S3 默认 64KB, 其它 ESP32 默认 16KB, PC 宿主默认 1MB
+ * ESP32 经典款 libc 按需分配模式下堆余量仅数十 KB, 阈值从 32KB 降到 16KB
+ * 以更积极回收临时字符串/日志对象, 削平 HTTP 突发请求的堆峰值。 */
 #ifndef L_GC_INIT_THRESHOLD
 #  if L_PLATFORM_ESP_IDF
 #    if defined(CONFIG_IDF_TARGET_ESP32S3)
 #      define L_GC_INIT_THRESHOLD (64 * 1024)
 #    else
-#      define L_GC_INIT_THRESHOLD (32 * 1024)
+#      define L_GC_INIT_THRESHOLD (16 * 1024)
 #    endif
 #  else
 #    define L_GC_INIT_THRESHOLD (1024 * 1024)
@@ -97,7 +99,10 @@
 #    if defined(CONFIG_IDF_TARGET_ESP32S3)
 #      define L_STATIC_HEAP_SIZE (160 * 1024)
 #    else
-#      define L_STATIC_HEAP_SIZE (64 * 1024) /* 适配 320KB SRAM */
+#      /* ESP32 经典款仅 320KB 内部 SRAM: 64KB 静态池会把系统可用堆压到
+#       * 10KB 以下, 且高频 HTTP 下碎片化导致大页面分配失败。改为按需分配
+#       * (libc / ESP-IDF heap_caps) + gc.c 阈值回收, 释放 64KB 给系统堆。 */
+#      define L_STATIC_HEAP_SIZE 0
 #    endif
 #  else
 #    define L_STATIC_HEAP_SIZE 0

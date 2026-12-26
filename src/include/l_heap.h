@@ -1,11 +1,10 @@
-/* L 语言固定静态堆分配器 (M7)
- * 目标: 在 320KB SRAM 级 MCU (ESP32) 上把解释器全部托管内存收敛进一块
- * 编译期定长的静态池, 彻底消除运行期 malloc 碎片化与分配失败的不确定性。
- *
- * - ESP-IDF: 默认启用 64KB 静态池 (L_STATIC_HEAP_SIZE, 可编译期覆盖),
- *   采用"首次适配 + 空闲块合并"的紧凑分配器。
- * - PC 宿主: 默认 L_STATIC_HEAP_SIZE=0, 直接透传 libc malloc/realloc/free,
- *   行为与旧版完全一致, 且不受池大小限制。
+/* L 语言解释器托管堆分配器 (M7)
+ * - ESP32 经典款 (320KB SRAM): L_STATIC_HEAP_SIZE=0, 透传 libc / ESP-IDF
+ *   heap_caps 按需分配 + gc.c 阈值回收。预留 64KB 静态池会把系统可用堆
+ *   压到 10KB 以下, 且高频 HTTP 下碎片化导致大页面分配失败。
+ * - ESP32-S3 (512KB SRAM): 默认 160KB 静态池, 采用"首次适配 + 空闲块合并"
+ *   紧凑分配器, 消除运行期 malloc 碎片化与分配失败的不确定性。
+ * - PC 宿主: L_STATIC_HEAP_SIZE=0, 直接透传 libc malloc/realloc/free。
  * 所有解释器长生命周期内存 (GC 对象及其内部缓冲) 统一经由本模块分配,
  * 短生命周期的宿主 IO 缓冲 (读文件等) 仍走 libc, 互不混用。 */
 #ifndef L_HEAP_H

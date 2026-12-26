@@ -23,14 +23,14 @@
 static void tcp_set_err(char *errbuf, size_t cap, const char *why, int code) {
     if (errbuf && cap) snprintf(errbuf, cap, "%s (errno %d)", why, code);
 }
-
-#if L_PLATFORM_ESP_IDF
-/* 轮询式等待: lwIP/VFS 的 select 与 SO_RCVTIMEO 对监听套接字不唤醒,
- * 这里用 10ms 让出 CPU 的显式轮询, 保证 accept/recv 的超时语义依旧可用。 */
-static void tcp_poll_delay_10ms(void) {
-    vTaskDelay(pdMS_TO_TICKS(10));
-}
-#endif
+
+#if L_PLATFORM_ESP_IDF
+/* 轮询式等待: lwIP/VFS 的 select 与 SO_RCVTIMEO 对监听套接字不唤醒,
+ * 这里用 10ms 让出 CPU 的显式轮询, 保证 accept/recv 的超时语义依旧可用。 */
+static void tcp_poll_delay_10ms(void) {
+    vTaskDelay(pdMS_TO_TICKS(10));
+}
+#endif
 
 l_tcp_sock_t l_tcp_connect(const char *host, int port, int timeout_ms,
                            char *errbuf, size_t cap) {
@@ -93,19 +93,29 @@ int l_tcp_send_all(l_tcp_sock_t sock, const void *data, size_t len,
                    char *errbuf, size_t cap) {
     const char *p = (const char *)data;
     size_t sent = 0;
+    int waited_ms = 0;
     while (sent < len) {
-        ssize_t n = send((int)sock, p + sent, len - sent, 0);
+        /* 与 recv 一致: 显式 MSG_DONTWAIT, 不依赖 VFS fcntl 是否生效,
+         * 防止对端超时断开时 send 无限阻塞主循环导致连接堆积/OOM。 */
+        ssize_t n = send((int)sock, p + sent, len - sent, MSG_DONTWAIT);
         if (n > 0) {
             sent += (size_t)n;
+            waited_ms = 0;
             continue;
         }
         if (n < 0 && errno == EINTR) continue;
 #if L_PLATFORM_ESP_IDF
         /* accept() 返回的客户端 socket 继承监听 socket 的 O_NONBLOCK 标志;
-         * 发送大响应(如网页 HTML)时内核发送缓冲满会返回 EAGAIN, 必须轮询重试,
-         * 否则会误判为连接关闭, 导致板端 HTTP 大页面始终发不完整。 */
+         * 发送大响应(如网页 HTML)时内核发送缓冲满会返回 EAGAIN, 轮询重试。
+         * 但对端已断开且 lwIP 持续返回 EAGAIN 时必须设总超时, 否则主循环
+         * 永久卡死, 后续连接堆积直至系统堆耗尽 (实测 6KB HTML 可触发)。 */
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            if (waited_ms >= 5000) {
+                tcp_set_err(errbuf, cap, "发送超时: 对端可能已关闭连接", ETIMEDOUT);
+                return -1;
+            }
             tcp_poll_delay_10ms();
+            waited_ms += 10;
             continue;
         }
 #endif
@@ -123,7 +133,9 @@ int l_tcp_recv(l_tcp_sock_t sock, void *buf, size_t cap, int timeout_ms,
     if (fl >= 0 && !(fl & O_NONBLOCK)) fcntl((int)sock, F_SETFL, fl | O_NONBLOCK);
     int waited = 0;
     for (;;) {
-        ssize_t n = recv((int)sock, buf, cap, 0);
+        /* 显式 MSG_DONTWAIT: 不依赖 VFS fcntl(O_NONBLOCK) 是否生效,
+         * 否则连接建立但客户端未及时发数据时 recv() 会无限阻塞主循环。 */
+        ssize_t n = recv((int)sock, buf, cap, MSG_DONTWAIT);
         if (n > 0) return (int)n;
         if (n == 0) return -1;
         if (errno == EINTR) continue;
@@ -221,6 +233,9 @@ l_tcp_sock_t l_tcp_accept(l_tcp_sock_t server_sock, int timeout_ms,
         memset(&ca, 0, sizeof(ca));
         int cs = accept(s, (struct sockaddr *)&ca, &al);
         if (cs >= 0) {
+            /* 显式给客户端 socket 设非阻塞, 不依赖监听 socket 的标志继承 */
+            int cfl = fcntl(cs, F_GETFL, 0);
+            if (cfl >= 0) fcntl(cs, F_SETFL, cfl | O_NONBLOCK);
             if (client_ip && ip_cap > 0) {
                 const char *ip_str = inet_ntop(AF_INET, &ca.sin_addr, client_ip, (socklen_t)ip_cap);
                 if (!ip_str) snprintf(client_ip, ip_cap, "unknown");

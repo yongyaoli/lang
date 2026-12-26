@@ -398,17 +398,28 @@ static Value m_tcp_recv(Interp *in, const Node *at, Value self, int argc, Value 
     if (!h || !h->connected) {
         rt_error(in, at, "Tcp.recv() 失败: 连接已关闭, 无法接收。请重新 Tcp(host, port) 建立连接");
     }
-    char buf[TCP_MAX_CHUNK];
-    char err[160] = "";
-    int n = l_tcp_recv(h->sock, buf, (size_t)maxb, tmo, err, sizeof(err));
-    if (n > 0) return val_str(str_new(in, buf, (size_t)n));
-    if (n == 0) return val_nil();                 /* 超时: 明确返回 nil (不抛错, 便于轮询) */
-    if (n == -1) {                                /* 对方关闭 */
-        tcp_close_value(self);
+    /* 严禁在栈上开 TCP_MAX_CHUNK(64KB) 数组: ESP32 main task 栈仅 32KB,
+     * 每次 recv 都会写穿栈底, 踩坏相邻 .bss(l_heap 静态池块头)或堆内存。
+     * 改为按实际请求大小从 C 堆分配, 用完立即释放。 */
+    char *buf = (char *)malloc((size_t)maxb);
+    if (!buf) {
+        rt_error(in, at, "Tcp.recv() 内存不足, 无法分配 %d 字节接收缓冲", maxb);
         return val_nil();
     }
-    rt_error(in, at, "Tcp.recv() 接收出错: %s", err);
-    return val_nil();
+    char err[160] = "";
+    int n = l_tcp_recv(h->sock, buf, (size_t)maxb, tmo, err, sizeof(err));
+    Value ret = val_nil();
+    if (n > 0) {
+        ret = val_str(str_new(in, buf, (size_t)n));
+    } else if (n == -1) {
+        tcp_close_value(self);                    /* 对方关闭 */
+    } else if (n < -1) {
+        free(buf);
+        rt_error(in, at, "Tcp.recv() 接收出错: %s", err);
+        return val_nil();
+    }
+    free(buf);
+    return ret;                                   /* n==0 超时: 返回 nil, 便于轮询 */
 }
 
 /* recv_bytes([最大字节数=1024], [超时毫秒=2000]): 二进制安全接收, 语义同 recv() */
@@ -422,16 +433,26 @@ static Value m_tcp_recv_bytes(Interp *in, const Node *at, Value self, int argc, 
     if (!h || !h->connected) {
         rt_error(in, at, "Tcp.recv_bytes() 失败: 连接已关闭, 无法接收。请重新 Tcp(host, port) 建立连接");
     }
-    uint8_t buf[TCP_MAX_CHUNK];
-    char err[160] = "";
-    int n = l_tcp_recv(h->sock, buf, (size_t)maxb, tmo, err, sizeof(err));
-    if (n > 0) return val_bytes(bytes_new(in, (size_t)n, buf));
-    if (n == 0 || n == -1) {
-        if (n == -1) tcp_close_value(self);
+    /* 同 m_tcp_recv: 避免 64KB 栈数组写穿 ESP32 main task 栈 */
+    uint8_t *buf = (uint8_t *)malloc((size_t)maxb);
+    if (!buf) {
+        rt_error(in, at, "Tcp.recv_bytes() 内存不足, 无法分配 %d 字节接收缓冲", maxb);
         return val_nil();
     }
-    rt_error(in, at, "Tcp.recv_bytes() 接收出错: %s", err);
-    return val_nil();
+    char err[160] = "";
+    int n = l_tcp_recv(h->sock, buf, (size_t)maxb, tmo, err, sizeof(err));
+    Value ret = val_nil();
+    if (n > 0) {
+        ret = val_bytes(bytes_new(in, (size_t)n, buf));
+    } else if (n == -1) {
+        tcp_close_value(self);
+    } else if (n < -1) {
+        free(buf);
+        rt_error(in, at, "Tcp.recv_bytes() 接收出错: %s", err);
+        return val_nil();
+    }
+    free(buf);
+    return ret;
 }
 
 static Value m_tcp_is_connected(Interp *in, const Node *at, Value self, int argc, Value *argv) {

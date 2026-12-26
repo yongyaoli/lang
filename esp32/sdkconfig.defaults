@@ -24,23 +24,44 @@ CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 # REPL/解释器运行在 main task (app_main) 中, ESP-IDF 默认栈仅 3584 字节,
 # 递归下降解析器与 VM 深层调用会触发
 # "***ERROR*** A stack overflow in task main has been detected"
-# 故大幅加大栈空间 (从内部堆分配, 不影响上电可用堆上限太多)。
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=32768
+# 故加大到 24KB (曾为 32KB; 已消除 net.c 64KB 栈数组写穿, 24KB 足够且省 8KB DRAM)。
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=24576
 
 # sys_evt 事件任务默认栈仅 2304 字节, WiFi 事件派发 (esp_netif 自带日志 +
 # 本项目事件回调) 极易触发 "***ERROR*** A stack overflow in task sys_evt",
-# 导致联网成功拿到 IP 后无限重启, 故加大到 8KB (事件回调已同步瘦身, 双保险)。
+# 导致联网成功拿到 IP 后无限重启, 故加大到 6KB (事件回调已同步瘦身)。
 # 注意: IDF v5.3 中该选项名为 ESP_SYSTEM_EVENT_TASK_STACK_SIZE (位于 esp_system
 # 组件), 不存在 ESP_EVENT_LOOP_STACK_SIZE, 写错名称会被静默忽略而不生效。
-CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=8192
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=6144
 
-# 启用低功耗蓝牙 (BLE) 协议栈支持:
-# 开启 CONFIG_BT_ENABLED，并选用轻量化 NimBLE 引擎 (极度节省 SRAM 内存，全芯片矩阵通用)
-CONFIG_BT_ENABLED=y
-CONFIG_BT_BLE_ENABLED=y
-CONFIG_BT_NIMBLE_ENABLED=y
+# 关闭 BLE/NimBLE 协议栈:
+# src/stdlib/hal.c 的 BLE HAL 是纯状态桩实现, 全仓库无一处 NimBLE API 调用,
+# 启用 CONFIG_BT_ENABLED 只会把整套 NimBLE 协议栈编入固件并占用约 20~30KB DRAM,
+# 导致 WiFi 初始化后可用堆仅 3KB, lwIP 无法接受 TCP 连接 (板端 8090 HTTP 不可达)。
+# 关闭后 hal.c 的 #else 分支返回 -1, 编译与功能均无损失。
+CONFIG_BT_ENABLED=n
 
 # 启用 HTTPS 客户端与内置全球公共 CA 根证书包 (用于调用 DeepSeek/通义/OpenAI/天气等 HTTPS 云 API)
 CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+# 降低 WiFi 静态 RX buffer 数量 (IDF 默认 10, 每块 1600B 共 16KB):
+# 本固件 DRAM 占用已达 93%, 上电可用堆仅约 8.6KB, 默认 10 块会导致
+# "wifi:malloc buffer fail" -> esp_wifi_set_mode 返回 ESP_ERR_WIFI_NOT_INIT,
+# WiFi 彻底连不上。降为 4 块可省约 9.6KB DRAM, 保证 WiFi 初始化成功;
+# 日常 HTTP/OTA 吞吐影响可忽略 (动态 RX buffer 仍为 32 块)。
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+
+# 进一步压缩 lwIP / WiFi 动态缓冲上限, 为解释器与 HTTP 服务留出堆余量:
+# 默认 32 个动态 RX/TX buffer 与 5760B TCP 窗口在高频 HTTP 请求下会快速吃光
+# ESP32 仅 320KB 的内部 SRAM, 导致 malloc(2048) 失败。
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=8
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=8
+CONFIG_LWIP_MAX_SOCKETS=6
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2048
+CONFIG_LWIP_TCP_WND_DEFAULT=2048
+# 板端 HTTP 采用 Connection: close, 每次请求后主动 close 进入 FIN_WAIT;
+# 默认 20s 超时会让半关闭 pcb 在高频请求下快速累积吃光 DRAM。
+CONFIG_LWIP_TCP_FIN_WAIT_TIMEOUT=1000
+CONFIG_LWIP_MAX_ACTIVE_TCP=8
