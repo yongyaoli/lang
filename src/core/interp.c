@@ -71,47 +71,47 @@ static Value build_error_object(Interp *in, const Node *at, const char *err_type
 
     Map *m = (base_map.type == V_MAP && base_map.as.map) ? base_map.as.map : map_new(in);
     if (!map_get(m, "type"))
-        map_set(m, str_new(in, "type", 4), val_str(str_new(in, err_type, strlen(err_type))));
+        map_set(in, m, str_new(in, "type", 4), val_str(str_new(in, err_type, strlen(err_type))));
     if (msg && !map_get(m, "message"))
-        map_set(m, str_new(in, "message", 7), val_str(str_new(in, msg, strlen(msg))));
+        map_set(in, m, str_new(in, "message", 7), val_str(str_new(in, msg, strlen(msg))));
 
     const char *file = (at && at->file) ? at->file : (in->current_file ? in->current_file : "<repl>");
     if (!map_get(m, "file"))
-        map_set(m, str_new(in, "file", 4), val_str(str_new(in, file, strlen(file))));
+        map_set(in, m, str_new(in, "file", 4), val_str(str_new(in, file, strlen(file))));
     if (!map_get(m, "line"))
-        map_set(m, str_new(in, "line", 4), val_int(at ? at->line : 0));
+        map_set(in, m, str_new(in, "line", 4), val_int(at ? at->line : 0));
     if (!map_get(m, "col"))
-        map_set(m, str_new(in, "col", 3), val_int(at ? at->col : 0));
+        map_set(in, m, str_new(in, "col", 3), val_int(at ? at->col : 0));
 
     const char *fn = in->current_fn ? in->current_fn : "<main>";
     if (!map_get(m, "fn"))
-        map_set(m, str_new(in, "fn", 2), val_str(str_new(in, fn, strlen(fn))));
+        map_set(in, m, str_new(in, "fn", 2), val_str(str_new(in, fn, strlen(fn))));
     if (!map_get(m, "func"))
-        map_set(m, str_new(in, "func", 4), val_str(str_new(in, fn, strlen(fn))));
+        map_set(in, m, str_new(in, "func", 4), val_str(str_new(in, fn, strlen(fn))));
 
     if (at && at->line_start && !map_get(m, "source")) {
         const char *s = at->line_start;
         while (*s == ' ' || *s == '\t') s++;
         const char *e = s;
         while (*e && *e != '\n' && *e != '\r') e++;
-        map_set(m, str_new(in, "source", 6), val_str(str_new(in, s, (size_t)(e - s))));
+        map_set(in, m, str_new(in, "source", 6), val_str(str_new(in, s, (size_t)(e - s))));
     }
 
     if (!map_get(m, "stack")) {
         Array *st = array_new(in);
         char buf[512];
         snprintf(buf, sizeof buf, "%s (%s:%d:%d)", fn, file, at ? at->line : 0, at ? at->col : 0);
-        array_push(st, val_str(str_new(in, buf, strlen(buf))));
+        array_push(in, st, val_str(str_new(in, buf, strlen(buf))));
         int top = in->depth < MAX_TRACE_DEPTH ? in->depth : MAX_TRACE_DEPTH;
         for (int i = top - 1; i >= 0; i--) {
             const Node *cs = in->trace[i].call_site;
             const char *cfn = in->trace[i].fn_name ? in->trace[i].fn_name : "<main>";
             const char *cf = (cs && cs->file) ? cs->file : (in->current_file ? in->current_file : "<repl>");
             snprintf(buf, sizeof buf, "%s (%s:%d:%d)", cfn, cf, cs ? cs->line : 0, cs ? cs->col : 0);
-            array_push(st, val_str(str_new(in, buf, strlen(buf))));
+            array_push(in, st, val_str(str_new(in, buf, strlen(buf))));
         }
-        map_set(m, str_new(in, "stack", 5), val_map(m)); /* 占位防告警, 下一行赋真正数组 */
-        map_set(m, str_new(in, "stack", 5), val_array(st));
+        map_set(in, m, str_new(in, "stack", 5), val_map(m)); /* 占位防告警, 下一行赋真正数组 */
+        map_set(in, m, str_new(in, "stack", 5), val_array(st));
     }
 
     in->gc_disabled = saved_gc;
@@ -506,7 +506,7 @@ static void index_set(Interp *in, const Node *n, Value obj, Value idx, Value v) 
         obj.as.bytes->data[i] = (uint8_t)bv;
     } else if (obj.type == V_MAP) {
         if (idx.type != V_STR) rt_error(in, n, "map 的键必须是字符串,实际是 %s", type_name(idx));
-        map_set(obj.as.map, idx.as.str, v);
+        map_set(in, obj.as.map, idx.as.str, v);
     } else {
         rt_error(in, n, "%s 类型不支持下标赋值", type_name(obj));
     }
@@ -716,7 +716,7 @@ static Value eval(Interp *in, const Node *n) {
         gc_push_root(in, aval);
         for (int i = 0; i < n->as.list.count; i++) {
             Value item = eval(in, n->as.list.items[i]);
-            array_push(a, item);
+            array_push(in, a, item);
         }
         gc_pop_roots(in, 1);
         return aval;
@@ -729,7 +729,7 @@ static Value eval(Interp *in, const Node *n) {
             Str *k = str_new(in, n->as.map.keys.items[i], strlen(n->as.map.keys.items[i]));
             gc_push_root(in, val_str(k));
             Value v = eval(in, n->as.map.values.items[i]);
-            map_set(m, k, v);
+            map_set(in, m, k, v);
             gc_pop_roots(in, 1);
         }
         gc_pop_roots(in, 1);
@@ -1089,12 +1089,12 @@ static Signal exec_import(Interp *in, const Node *n) {
 
         for (int i = 0; i < mod_env->count; i++) {
             Str *k = str_new(in, mod_env->names[i], strlen(mod_env->names[i]));
-            map_set(mod_map, k, mod_env->vals[i]);
+            map_set(in, mod_map, k, mod_env->vals[i]);
         }
 
         /* 6. 存入模块缓存 */
         Str *path_key = str_new(in, full_path, strlen(full_path));
-        map_set(in->modules, path_key, mod_map_val);
+        map_set(in, in->modules, path_key, mod_map_val);
         gc_pop_roots(in, 1);
     }
 

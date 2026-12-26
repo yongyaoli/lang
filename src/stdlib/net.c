@@ -12,21 +12,21 @@
 #include "l_hal.h"
 
 static void map_put_bool(Interp *in, Map *m, const char *k, int v) {
-    map_set(m, str_new(in, k, strlen(k)), val_bool(v != 0));
+    map_set(in, m, str_new(in, k, strlen(k)), val_bool(v != 0));
 }
 
 static void map_put_int(Interp *in, Map *m, const char *k, int32_t v) {
-    map_set(m, str_new(in, k, strlen(k)), val_int(v));
+    map_set(in, m, str_new(in, k, strlen(k)), val_int(v));
 }
 
 static void map_put_cstr(Interp *in, Map *m, const char *k, const char *s) {
     if (!s) {
-        map_set(m, str_new(in, k, strlen(k)), val_nil());
+        map_set(in, m, str_new(in, k, strlen(k)), val_nil());
         return;
     }
     Value sv = val_str(str_new(in, s, strlen(s)));
     gc_push_root(in, sv);
-    map_set(m, str_new(in, k, strlen(k)), sv);
+    map_set(in, m, str_new(in, k, strlen(k)), sv);
     gc_pop_roots(in, 1);
 }
 
@@ -137,7 +137,7 @@ static Value f_wifi_scan(Interp *in, const Node *at, int argc, Value *argv) {
         }
         map_put_cstr(in, m, "auth", auth_names[auth_idx]);
 
-        array_push(arr, mv);
+        array_push(in, arr, mv);
         gc_pop_roots(in, 1);
     }
 

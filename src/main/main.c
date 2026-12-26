@@ -193,6 +193,11 @@ static void repl(void) {
         /* 读一段完整输入:括号未配对就继续读下一行 */
         size_t cap = 1024, len = 0;
         char *src = malloc(cap);
+        if (!src) {
+            fprintf(stderr, "[REPL] 输入缓冲分配失败\n");
+            interp_destroy(&in);
+            return;
+        }
         src[0] = '\0';
         int first = 1, eof = 0;
         do {
@@ -200,7 +205,18 @@ static void repl(void) {
             fflush(stdout);
             if (!fgets(line, sizeof line, stdin)) { eof = 1; break; }
             size_t n = strlen(line);
-            if (len + n + 2 > cap) { cap = (len + n + 2) * 2; src = realloc(src, cap); }
+            if (len + n + 2 > cap) {
+                size_t newcap = (len + n + 2) * 2;
+                char *nb = (char *)realloc(src, newcap);
+                if (!nb) {
+                    fprintf(stderr, "[REPL] 输入缓冲扩容失败\n");
+                    free(src);
+                    interp_destroy(&in);
+                    return;
+                }
+                src = nb;
+                cap = newcap;
+            }
             memcpy(src + len, line, n + 1);
             len += n;
             first = 0;

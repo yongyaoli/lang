@@ -82,7 +82,7 @@ static Value f_io_read_lines(Interp *in, const Node *at, int argc, Value *argv) 
             buf[--n] = '\0';
         }
         Str *s = str_new(in, buf, n);
-        array_push(a, val_str(s));
+        array_push(in, a, val_str(s));
     }
 
     fclose(f);
@@ -172,8 +172,18 @@ static Value f_io_listdir(Interp *in, const Node *at, int argc, Value *argv) {
     while ((e = readdir(d)) != NULL) {
         if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
         if (count == cap) {
-            cap = cap ? cap * 2 : 16;
-            names = realloc(names, sizeof(char *) * cap);
+            int newcap = cap ? cap * 2 : 16;
+            char **nb = (char **)realloc(names, sizeof(char *) * (size_t)newcap);
+            if (!nb) {
+                fprintf(stderr, "[IO] 目录列举扩容失败, 返回空列表\n");
+                for (int j = 0; j < count; j++) free(names[j]);
+                free(names);
+                names = NULL;
+                count = 0;
+                break;
+            }
+            names = nb;
+            cap = newcap;
         }
         names[count++] = strdup(e->d_name);
     }
@@ -184,7 +194,7 @@ static Value f_io_listdir(Interp *in, const Node *at, int argc, Value *argv) {
     Value aval = val_array(a);
     gc_push_root(in, aval);
     for (int i = 0; i < count; i++) {
-        array_push(a, val_str(str_new(in, names[i], strlen(names[i]))));
+        array_push(in, a, val_str(str_new(in, names[i], strlen(names[i]))));
         free(names[i]);
     }
     free(names);

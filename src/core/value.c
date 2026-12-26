@@ -109,12 +109,24 @@ NativeObj *obj_new(Interp *in, const ObjClass *cls) {
 
 /* ---------- 数组 / Map ---------- */
 
-void array_push(Array *a, Value v) {
+void array_push(Interp *in, Array *a, Value v) {
+    /* 扩容可能触发 GC: 先保护容器与待写入值, 防止刚分配的临时对象被回收 */
+    if (in) {
+        gc_push_root(in, val_array(a));
+        gc_push_root(in, v);
+    }
     if (a->count == a->cap) {
-        a->cap = a->cap ? a->cap * 2 : 4;
-        a->items = (Value *)gc_realloc(NULL, a->items, sizeof(Value) * (size_t)a->cap);
+        int newcap = a->cap ? a->cap * 2 : 4;
+        Value *items = (Value *)gc_realloc(in, a->items, sizeof(Value) * (size_t)newcap);
+        if (!items) {
+            fprintf(stderr, "严重错误: Array 扩容失败 (cap=%d)\n", newcap);
+            exit(1);
+        }
+        a->items = items;
+        a->cap = newcap;
     }
     a->items[a->count++] = v;
+    if (in) gc_pop_roots(in, 2);
 }
 
 Value *map_get(const Map *m, const char *key) {
@@ -126,20 +138,34 @@ Value *map_get(const Map *m, const char *key) {
     return NULL;
 }
 
-void map_set(Map *m, Str *key, Value v) {
+void map_set(Interp *in, Map *m, Str *key, Value v) {
+    if (in) {
+        gc_push_root(in, val_map(m));
+        gc_push_root(in, val_str(key));
+        gc_push_root(in, v);
+    }
     Value *slot = map_get(m, key->chars);
     if (slot) {
         *slot = v;
+        if (in) gc_pop_roots(in, 3);
         return;
     }
     if (m->count == m->cap) {
-        m->cap = m->cap ? m->cap * 2 : 4;
-        m->keys = (Str **)gc_realloc(NULL, m->keys, sizeof(Str *) * (size_t)m->cap);
-        m->vals = (Value *)gc_realloc(NULL, m->vals, sizeof(Value) * (size_t)m->cap);
+        int newcap = m->cap ? m->cap * 2 : 4;
+        Str **keys = (Str **)gc_realloc(in, m->keys, sizeof(Str *) * (size_t)newcap);
+        Value *vals = (Value *)gc_realloc(in, m->vals, sizeof(Value) * (size_t)newcap);
+        if (!keys || !vals) {
+            fprintf(stderr, "严重错误: Map 扩容失败 (cap=%d)\n", newcap);
+            exit(1);
+        }
+        m->keys = keys;
+        m->vals = vals;
+        m->cap = newcap;
     }
     m->keys[m->count] = key;
     m->vals[m->count] = v;
     m->count++;
+    if (in) gc_pop_roots(in, 3);
 }
 
 int map_remove(Map *m, const char *key) {

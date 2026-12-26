@@ -79,7 +79,7 @@ static Value b_type(Interp *in, const Node *at, int argc, Value *argv) {
 static Value b_push(Interp *in, const Node *at, int argc, Value *argv) {
     (void)argc;
     need_arg(in, at, "push", argv, 0, V_ARRAY, "array");
-    array_push(argv[0].as.array, argv[1]);
+    array_push(in, argv[0].as.array, argv[1]);
     return val_nil();
 }
 
@@ -98,7 +98,7 @@ static Value b_keys(Interp *in, const Node *at, int argc, Value *argv) {
     gc_push_root(in, aval);
     for (int i = 0; i < argv[0].as.map->count; i++) {
         if (argv[0].as.map->keys[i]) {
-            array_push(a, val_str(argv[0].as.map->keys[i]));
+            array_push(in, a, val_str(argv[0].as.map->keys[i]));
         }
     }
     gc_pop_roots(in, 1);

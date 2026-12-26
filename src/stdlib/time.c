@@ -105,7 +105,7 @@ static Value f_localtime(Interp *in, const Node *at, int argc, Value *argv) {
 
     for (int i = 0; i < 8; i++) {
         Str *k = str_new(in, field_names[i], strlen(field_names[i]));
-        map_set(m, k, val_int((int32_t)field_vals[i]));
+        map_set(in, m, k, val_int((int32_t)field_vals[i]));
     }
 
     gc_pop_roots(in, 1);

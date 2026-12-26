@@ -8,6 +8,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
@@ -27,6 +28,7 @@ typedef struct {
     char *data;
     size_t len;
     size_t cap;
+    int oom;                /* 扩容失败标记: 后续写入一律安全截断, 绝不越界写堆 */
 } JsonBuf;
 
 static void jbuf_init(JsonBuf *b, size_t initial_cap) {
@@ -34,40 +36,52 @@ static void jbuf_init(JsonBuf *b, size_t initial_cap) {
     b->data = (char *)malloc(initial_cap);
     b->len = 0;
     b->cap = initial_cap;
+    b->oom = (b->data == NULL);
     if (b->data) b->data[0] = '\0';
 }
 
 static void jbuf_grow(JsonBuf *b, size_t need) {
-    if (b->len + need + 1 <= b->cap) return;
+    if (b->oom) return;
+    /* 防止 size_t 溢出导致 new_cap 回绕成小值 */
+    if (b->len > SIZE_MAX - need - 1) { b->oom = 1; return; }
+    size_t required = b->len + need + 1;
+    if (required <= b->cap) return;
     size_t new_cap = b->cap * 2;
-    while (new_cap < b->len + need + 1) {
+    while (new_cap < required) {
+        if (new_cap > SIZE_MAX / 2) { new_cap = required; break; }
         new_cap *= 2;
     }
     char *new_data = (char *)realloc(b->data, new_cap);
-    if (!new_data) return;
+    if (!new_data) {
+        /* OOM: 保留原缓冲并标记, 由各写入函数安全截断,
+         * 否则 putc/puts/indent 会继续写到 cap 之外踩坏相邻 GC 对象。 */
+        b->oom = 1;
+        return;
+    }
     b->data = new_data;
     b->cap = new_cap;
 }
 
 static void jbuf_putc(JsonBuf *b, char c) {
     jbuf_grow(b, 1);
-    if (!b->data) return;
+    if (b->oom || !b->data || b->len + 1 >= b->cap) return;
     b->data[b->len++] = c;
     b->data[b->len] = '\0';
 }
 
 static void jbuf_puts(JsonBuf *b, const char *s, size_t n) {
     jbuf_grow(b, n);
-    if (!b->data) return;
+    if (b->oom || !b->data || b->len + n >= b->cap) return;
     memcpy(b->data + b->len, s, n);
     b->len += n;
     b->data[b->len] = '\0';
 }
 
 static void jbuf_indent(JsonBuf *b, int level) {
-    jbuf_grow(b, (size_t)level * 2);
-    if (!b->data) return;
-    for (int i = 0; i < level * 2; i++) {
+    size_t n = level > 0 ? (size_t)level * 2 : 0;
+    jbuf_grow(b, n);
+    if (b->oom || !b->data || b->len + n >= b->cap) return;
+    for (size_t i = 0; i < n; i++) {
         b->data[b->len++] = ' ';
     }
     b->data[b->len] = '\0';
@@ -115,6 +129,7 @@ static void serialize_string(JsonBuf *b, const char *str, size_t len) {
 }
 
 static void serialize_value(Interp *in, const Node *at, JsonBuf *b, Value v, int pretty, int depth) {
+    if (b->oom) return;         /* 缓冲已 OOM: 立即停止递归, 避免继续遍历损坏对象 */
     if (depth > JSON_MAX_SERIALIZE_DEPTH) {
         rt_error(in, at, "JSON 序列化超过最大嵌套深度 (%d 层)，可能存在循环引用", JSON_MAX_SERIALIZE_DEPTH);
     }
@@ -233,6 +248,9 @@ Value l_json_stringify(Interp *in, const Node *at, Value val, int pretty) {
     JsonBuf b;
     jbuf_init(&b, 128);
     serialize_value(in, at, &b, val, pretty ? 1 : 0, 0);
+    if (b.oom) {
+        fprintf(stderr, "[JSON] 序列化缓冲内存不足, 已安全截断至 %zu 字节\n", b.len);
+    }
     Str *res = str_new(in, b.data ? b.data : "", b.len);
     jbuf_free(&b);
     return val_str(res);
@@ -394,6 +412,10 @@ static Value parse_string(JsonParser *p) {
         }
     }
 
+    if (b.oom) {
+        jbuf_free(&b);
+        p_error(p, "JSON 字符串缓冲内存不足");
+    }
     Str *s = str_new(p->in, b.data ? b.data : "", b.len);
     jbuf_free(&b);
     return val_str(s);
@@ -494,7 +516,7 @@ static Value parse_array(JsonParser *p) {
     while (1) {
         p_skip_ws(p);
         Value item = parse_value(p);
-        array_push(arr, item);
+        array_push(p->in, arr, item);
 
         p_skip_ws(p);
         char c = p_peek(p);
@@ -559,7 +581,7 @@ static Value parse_object(JsonParser *p) {
 
         p_skip_ws(p);
         Value val = parse_value(p);
-        map_set(map, key_val.as.str, val);
+        map_set(p->in, map, key_val.as.str, val);
         gc_pop_roots(p->in, 1); /* 弹出 key_val */
 
         p_skip_ws(p);
@@ -737,26 +759,26 @@ Value json_build_module(Interp *in) {
 
     NativeObj *jo = obj_new(in, &json_class);
     Value jv = val_obj(jo);
-    map_set(m, str_new(in, "JSON", 4), jv);
-    map_set(m, str_new(in, "json", 4), jv);
+    map_set(in, m, str_new(in, "JSON", 4), jv);
+    map_set(in, m, str_new(in, "json", 4), jv);
 
     for (size_t i = 0; i < sizeof(json_natives) / sizeof(json_natives[0]); i++) {
         Value v = val_nil();
         v.type = V_NATIVE;
         v.as.native = &json_natives[i];
-        map_set(m, str_new(in, json_natives[i].name, strlen(json_natives[i].name)), v);
+        map_set(in, m, str_new(in, json_natives[i].name, strlen(json_natives[i].name)), v);
     }
 
     /* 模块方法别名: parse 与 stringify */
     Value p_val = val_nil();
     p_val.type = V_NATIVE;
     p_val.as.native = &json_natives[0];
-    map_set(m, str_new(in, "parse", 5), p_val);
+    map_set(in, m, str_new(in, "parse", 5), p_val);
 
     Value s_val = val_nil();
     s_val.type = V_NATIVE;
     s_val.as.native = &json_natives[1];
-    map_set(m, str_new(in, "stringify", 9), s_val);
+    map_set(in, m, str_new(in, "stringify", 9), s_val);
 
     gc_pop_roots(in, 1);
     return mv;

@@ -154,27 +154,27 @@ static void check_pin_usable(Interp *in, const Node *at, const char *who, int pi
 
 /* Map 辅助写入函数 (保证 GC 根安全) */
 static void map_put_int(Interp *in, Map *m, const char *k, int32_t v) {
-    map_set(m, str_new(in, k, strlen(k)), val_int(v));
+    map_set(in, m, str_new(in, k, strlen(k)), val_int(v));
 }
 
 static void map_put_bool(Interp *in, Map *m, const char *k, int v) {
-    map_set(m, str_new(in, k, strlen(k)), val_bool(v != 0));
+    map_set(in, m, str_new(in, k, strlen(k)), val_bool(v != 0));
 }
 
 static void map_put_cstr(Interp *in, Map *m, const char *k, const char *s) {
     if (!s) {
-        map_set(m, str_new(in, k, strlen(k)), val_nil());
+        map_set(in, m, str_new(in, k, strlen(k)), val_nil());
         return;
     }
     Value sv = val_str(str_new(in, s, strlen(s)));
     gc_push_root(in, sv);
-    map_set(m, str_new(in, k, strlen(k)), sv);
+    map_set(in, m, str_new(in, k, strlen(k)), sv);
     gc_pop_roots(in, 1);
 }
 
 static void map_put_val(Interp *in, Map *m, const char *k, Value v) {
     gc_push_root(in, v);
-    map_set(m, str_new(in, k, strlen(k)), v);
+    map_set(in, m, str_new(in, k, strlen(k)), v);
     gc_pop_roots(in, 1);
 }
 
@@ -448,11 +448,11 @@ static Value m_esp_pins(Interp *in, const Node *at, Value self, int argc, Value 
     for (int p = 0; p <= sp->max_pin; p++) {
         PinCap c = query_pin_cap(cur_chip, p);
         if (!c.valid) continue;
-        if (c.flash_reserved) array_push(flash_pins, val_int(p));
+        if (c.flash_reserved) array_push(in, flash_pins, val_int(p));
         else {
-            array_push(safe_pins, val_int(p));
-            if (c.input_only) array_push(in_only, val_int(p));
-            if (c.strapping) array_push(strap_pins, val_int(p));
+            array_push(in, safe_pins, val_int(p));
+            if (c.input_only) array_push(in, in_only, val_int(p));
+            if (c.strapping) array_push(in, strap_pins, val_int(p));
         }
     }
 
@@ -642,7 +642,7 @@ static Value f_ports(Interp *in, const Node *at, int argc, Value *argv) {
     Value av = val_array(a);
     gc_push_root(in, av);
     for (int i = 0; i < n; i++) {
-        array_push(a, val_str(str_new(in, names[i], strlen(names[i]))));
+        array_push(in, a, val_str(str_new(in, names[i], strlen(names[i]))));
     }
     gc_pop_roots(in, 1);
     return av;
@@ -979,7 +979,7 @@ static Value m_bytes_to_array(Interp *in, const Node *at, Value self, int argc, 
     Array *a = array_new(in);
     Value av = val_array(a);
     gc_push_root(in, av);
-    for (size_t i = 0; i < n; i++) array_push(a, val_int(self.as.bytes->data[i]));
+    for (size_t i = 0; i < n; i++) array_push(in, a, val_int(self.as.bytes->data[i]));
     gc_pop_roots(in, 1);
     return av;
 }
@@ -1289,7 +1289,7 @@ static Value m_i2c_scan(Interp *in, const Node *at, Value self, int argc, Value 
     Array *a = array_new(in);
     Value av = val_array(a);
     gc_push_root(in, av);
-    for (int i = 0; i < n; i++) array_push(a, val_int(addrs[i]));
+    for (int i = 0; i < n; i++) array_push(in, a, val_int(addrs[i]));
     gc_pop_roots(in, 1);
     return av;
 }
@@ -1670,7 +1670,7 @@ static Value m_pin_irq(Interp *in, const Node *at, Value self, int argc, Value *
     if (l_hal_gpio_irq_attach(pin, mode, irq_trampoline, NULL) != 0) {
         rt_error(in, at, "Pin.irq() 注册中断失败");
     }
-    map_set(reg, str_new(in, key, strlen(key)), argv[0]);
+    map_set(in, reg, str_new(in, key, strlen(key)), argv[0]);
     return self;
 }
 
@@ -1777,7 +1777,7 @@ static Value f_timer(Interp *in, const Node *at, int argc, Value *argv) {
     snprintf(key, sizeof key, "t%d", id);
     Value fv = argv[1];
     gc_push_root(in, fv);
-    map_set(hw_handler_map(in, TIMER_REG_NAME), str_new(in, key, strlen(key)), fv);
+    map_set(in, hw_handler_map(in, TIMER_REG_NAME), str_new(in, key, strlen(key)), fv);
     gc_pop_roots(in, 1);
     l_hal_timer_start(id, ms, repeating, timer_trampoline, NULL);
     return val_obj(o);
@@ -2043,19 +2043,19 @@ Value hw_build_module(Interp *in) {
         Value nv = val_nil();
         nv.type = V_NATIVE;
         nv.as.native = &group_hw.items[i];
-        map_set(m, str_new(in, group_hw.items[i].name, strlen(group_hw.items[i].name)), nv);
+        map_set(in, m, str_new(in, group_hw.items[i].name, strlen(group_hw.items[i].name)), nv);
     }
     Value *esp = map_get(m, "ESP32");
     if (!esp) {
         NativeObj *eo = obj_new(in, &esp32_class);
-        map_set(m, str_new(in, "ESP32", 5), val_obj(eo));
-        map_set(m, str_new(in, "esp32", 5), val_obj(eo));
+        map_set(in, m, str_new(in, "ESP32", 5), val_obj(eo));
+        map_set(in, m, str_new(in, "esp32", 5), val_obj(eo));
     }
     Value *ble = map_get(m, "BLE");
     if (!ble) {
         NativeObj *bo = obj_new(in, &ble_class);
-        map_set(m, str_new(in, "BLE", 3), val_obj(bo));
-        map_set(m, str_new(in, "ble", 3), val_obj(bo));
+        map_set(in, m, str_new(in, "BLE", 3), val_obj(bo));
+        map_set(in, m, str_new(in, "ble", 3), val_obj(bo));
     }
     gc_pop_roots(in, 1);
     return mv;

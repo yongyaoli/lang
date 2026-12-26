@@ -310,8 +310,18 @@ static Value m_fs_list(Interp *in, const Node *at, Value self, int argc, Value *
     while ((e = readdir(d)) != NULL) {
         if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
         if (count == cap) {
-            cap = cap ? cap * 2 : 16;
-            names = realloc(names, sizeof(char *) * cap);
+            int newcap = cap ? cap * 2 : 16;
+            char **nb = (char **)realloc(names, sizeof(char *) * (size_t)newcap);
+            if (!nb) {
+                fprintf(stderr, "[FS] 目录列举扩容失败, 返回空列表\n");
+                for (int j = 0; j < count; j++) free(names[j]);
+                free(names);
+                names = NULL;
+                count = 0;
+                break;
+            }
+            names = nb;
+            cap = newcap;
         }
         names[count++] = strdup(e->d_name);
     }
@@ -326,7 +336,7 @@ static Value m_fs_list(Interp *in, const Node *at, Value self, int argc, Value *
     gc_push_root(in, aval);
 
     for (int i = 0; i < count; i++) {
-        array_push(a, val_str(str_new(in, names[i], strlen(names[i]))));
+        array_push(in, a, val_str(str_new(in, names[i], strlen(names[i]))));
         free(names[i]);
     }
     free(names);
@@ -439,10 +449,10 @@ static Value m_fs_info(Interp *in, const Node *at, Value self, int argc, Value *
 #endif
 
     Map *m = map_new(in);
-    map_set(m, str_new(in, "total_bytes", 11), val_whole(total));
-    map_set(m, str_new(in, "used_bytes", 10), val_whole(used));
-    map_set(m, str_new(in, "free_bytes", 10), val_whole(free_b));
-    map_set(m, str_new(in, "fs_type", 7), val_str(str_new(in, fs_type, strlen(fs_type))));
+    map_set(in, m, str_new(in, "total_bytes", 11), val_whole(total));
+    map_set(in, m, str_new(in, "used_bytes", 10), val_whole(used));
+    map_set(in, m, str_new(in, "free_bytes", 10), val_whole(free_b));
+    map_set(in, m, str_new(in, "fs_type", 7), val_str(str_new(in, fs_type, strlen(fs_type))));
 
     return val_map(m);
 }
@@ -739,7 +749,7 @@ void fs_install_globals(Interp *in) {
     Value f_open_val = val_nil();
     f_open_val.type = V_NATIVE;
     f_open_val.as.native = &file_open_native;
-    map_set(file_mod, str_new(in, "open", 4), f_open_val);
+    map_set(in, file_mod, str_new(in, "open", 4), f_open_val);
 
     env_define(in->globals, "File", val_map(file_mod));
 }
@@ -752,19 +762,19 @@ Value fs_build_module(Interp *in) {
     /* 包含 FS 单例 */
     NativeObj *fso = obj_new(in, &fs_singleton_class);
     Value fsv = val_obj(fso);
-    map_set(m, str_new(in, "FS", 2), fsv);
-    map_set(m, str_new(in, "fs", 2), fsv);
+    map_set(in, m, str_new(in, "FS", 2), fsv);
+    map_set(in, m, str_new(in, "fs", 2), fsv);
 
     /* 包含 File 类 */
     Map *file_mod = map_new(in);
     Value f_open_val = val_nil();
     f_open_val.type = V_NATIVE;
     f_open_val.as.native = &file_open_native;
-    map_set(file_mod, str_new(in, "open", 4), f_open_val);
-    map_set(m, str_new(in, "File", 4), val_map(file_mod));
+    map_set(in, file_mod, str_new(in, "open", 4), f_open_val);
+    map_set(in, m, str_new(in, "File", 4), val_map(file_mod));
 
     /* 快捷函数别名导出 */
-    map_set(m, str_new(in, "open", 4), f_open_val);
+    map_set(in, m, str_new(in, "open", 4), f_open_val);
 
     gc_pop_roots(in, 1);
     return mv;

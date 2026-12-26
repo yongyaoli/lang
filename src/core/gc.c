@@ -84,6 +84,11 @@ void *gc_alloc(Interp *in, size_t size, ObjType type) {
     obj->next = in->all_objects;
     in->all_objects = obj;
 
+    /* 兜底根: 保护创建后至显式 push_root 之前的窗口, 防止同表达式内
+     * 后续 str_new/gc_alloc 触发 GC 时把尚未入根的新对象提前回收 */
+    in->recent_roots[in->recent_head] = obj;
+    in->recent_head = (in->recent_head + 1) & (L_GC_RECENT_ROOTS - 1);
+
     in->bytes_allocated += size;
     return obj;
 }
@@ -242,6 +247,17 @@ static void mark_roots(Interp *in) {
             }
         }
     }
+
+    /* 6. 最近分配对象兜底根 (覆盖创建与显式入根之间的窗口) */
+    for (int i = 0; i < L_GC_RECENT_ROOTS; i++) {
+        if (in->recent_roots[i]) mark_object(in, in->recent_roots[i]);
+    }
+}
+
+static void recent_root_clear(Interp *in, GcObj *obj) {
+    for (int i = 0; i < L_GC_RECENT_ROOTS; i++) {
+        if (in->recent_roots[i] == obj) in->recent_roots[i] = NULL;
+    }
 }
 
 /* ---------- 清除阶段 (Sweep) ---------- */
@@ -318,6 +334,7 @@ void gc_collect(Interp *in) {
         GcObj *curr = *p;
         if (!curr->marked) {
             *p = curr->next;
+            recent_root_clear(in, curr);   /* 清除兜底根槽, 避免留下悬垂指针 */
             free_object(in, curr);
         } else {
             curr->marked = 0;   /* 为下一轮 GC 复位 */
@@ -332,6 +349,11 @@ void gc_collect(Interp *in) {
     if (in->next_gc < GC_INITIAL_THRESHOLD) {
         in->next_gc = GC_INITIAL_THRESHOLD;
     }
+
+    /* 4. 清空最近分配兜底根槽: 只保护"本轮 GC 前最近分配"的对象一轮,
+     * 避免长字符串拼接等产生的中间对象被永久锚定 (ESP32 堆会因此 OOM) */
+    for (int i = 0; i < L_GC_RECENT_ROOTS; i++) in->recent_roots[i] = NULL;
+    in->recent_head = 0;
     if (getenv("L_GC_DEBUG")) {
         fprintf(stderr, "[GC] tracked %zu -> %zu, pool used=%zu free=%zu, objects live\n",
                 before, in->bytes_allocated, l_heap_used_bytes(), l_heap_free_bytes());

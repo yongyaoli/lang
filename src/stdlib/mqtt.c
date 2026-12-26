@@ -538,7 +538,7 @@ static Value m_mqtt_on_message(Interp *in, const Node *at, Value self, int argc,
     }
     Value fv = argv[0];
     gc_push_root(in, fv);
-    map_set(handlers, str_new(in, key, strlen(key)), fv);
+    map_set(in, handlers, str_new(in, key, strlen(key)), fv);
     gc_pop_roots(in, 1);
     return self;
 }
@@ -778,9 +778,9 @@ Value mqtt_build_module(Interp *in) {
     Value v = val_nil();
     v.type = V_NATIVE;
     v.as.native = &mqtt_ctor_native;
-    map_set(m, str_new(in, "Client", 6), v);
-    map_set(m, str_new(in, "MqttClient", 10), v);
-    map_set(m, str_new(in, "version", 7), val_str(str_new(in, "3.1.1", 5)));
+    map_set(in, m, str_new(in, "Client", 6), v);
+    map_set(in, m, str_new(in, "MqttClient", 10), v);
+    map_set(in, m, str_new(in, "version", 7), val_str(str_new(in, "3.1.1", 5)));
 
     gc_pop_roots(in, 1);
     return mv;

@@ -77,15 +77,15 @@ static void set_sim_resp(const char *url, const char *content, size_t len) {
 /* ================= 2. 键值写入辅助函数 ================= */
 
 static void ota_map_set_cstr(Interp *in, Map *m, const char *k, const char *v) {
-    map_set(m, str_new(in, k, strlen(k)), val_str(str_new(in, v ? v : "", v ? strlen(v) : 0)));
+    map_set(in, m, str_new(in, k, strlen(k)), val_str(str_new(in, v ? v : "", v ? strlen(v) : 0)));
 }
 
 static void ota_map_set_int(Interp *in, Map *m, const char *k, int32_t v) {
-    map_set(m, str_new(in, k, strlen(k)), val_int(v));
+    map_set(in, m, str_new(in, k, strlen(k)), val_int(v));
 }
 
 static void ota_map_set_bool(Interp *in, Map *m, const char *k, int v) {
-    map_set(m, str_new(in, k, strlen(k)), val_bool(v));
+    map_set(in, m, str_new(in, k, strlen(k)), val_bool(v));
 }
 
 /* ================= 3. 核心 OTA 写入与热执行底层 ================= */
@@ -342,8 +342,8 @@ Value ota_build_module(Interp *in) {
 
     NativeObj *otao = obj_new(in, &ota_singleton_class);
     Value otav = val_obj(otao);
-    map_set(m, str_new(in, "OTA", 3), otav);
-    map_set(m, str_new(in, "ota", 3), otav);
+    map_set(in, m, str_new(in, "OTA", 3), otav);
+    map_set(in, m, str_new(in, "ota", 3), otav);
 
     gc_pop_roots(in, 1);
     return mv;

@@ -14,6 +14,7 @@
 #endif
 
 #define MAX_CALL_DEPTH L_MAX_CALL_DEPTH /* 最大调用深度,防止 C 栈溢出 */
+#define L_GC_RECENT_ROOTS 8             /* 最近分配对象兜底根槽数 (2 的幂, 只保护一轮 GC) */
 
 /* 环境:变量表(线性查找)+ 父作用域指针 */
 struct Env {
@@ -72,6 +73,13 @@ struct Interp {
     GcObj *all_objects;     /* 所有托管对象的链表头 */
     Value temp_roots[128];  /* 临时根对象保护栈 */
     int temp_root_count;
+    /* 最近分配对象兜底根 (环形缓冲):
+     * 保护"gc_alloc 返回后、调用方 push_root 之前"这一窗口内的新对象。
+     * 典型场景: map_set(in, m, str_new(in, k, n), v) 中 str_new 触发 GC,
+     * 而此时 m 尚未入根, 会被误回收导致后续 UAF/StoreProhibited。
+     * sweep 阶段会清除指向已释放对象的槽位, 不会留下悬垂指针。 */
+    GcObj *recent_roots[L_GC_RECENT_ROOTS];
+    int recent_head;
     size_t bytes_allocated; /* 已分配字节数 */
     size_t next_gc;         /* 触发下一次 GC 的阈值 */
     int gc_disabled;        /* 暂时禁用 GC 的标志 */

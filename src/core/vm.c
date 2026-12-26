@@ -537,7 +537,7 @@ static int run_loop_core(VM *vm) {
             gc_push_root(vm->in, val_array(arr));
             for (int i = 0; i < count; i++) {
                 Value item = peek(vm, count - 1 - i);
-                array_push(arr, item);
+                array_push(vm->in, arr, item);
             }
             gc_pop_roots(vm->in, 1);
             vm->stack_top -= count;
@@ -554,7 +554,7 @@ static int run_loop_core(VM *vm) {
                 Value key = peek(vm, total_values - 1 - (i * 2));
                 Value val = peek(vm, total_values - 1 - (i * 2 + 1));
                 if (key.type == V_STR) {
-                    map_set(m, key.as.str, val);
+                    map_set(vm->in, m, key.as.str, val);
                 }
             }
             gc_pop_roots(vm->in, 1);
@@ -617,7 +617,7 @@ static int run_loop_core(VM *vm) {
                 if (idx.type != V_STR) {
                     VM_ERROR("map 键必须是字符串");
                 }
-                map_set(obj.as.map, idx.as.str, val);
+                map_set(vm->in, obj.as.map, idx.as.str, val);
             } else if (obj.type == V_BYTES) {
                 int i = idx.type == V_INT ? idx.as.i : (int)val_to_double(idx);
                 if (i < 0 || (size_t)i >= obj.as.bytes->len) {
@@ -655,7 +655,7 @@ static int run_loop_core(VM *vm) {
             Value obj = peek(vm, 1);
             if (obj.type == V_MAP) {
                 Str *k = str_new(vm->in, prop, strlen(prop));   /* 触发 GC 时 obj/val 仍在栈上 */
-                map_set(obj.as.map, k, val);
+                map_set(vm->in, obj.as.map, k, val);
             }
             vm->stack_top -= 2;
             push(vm, val);

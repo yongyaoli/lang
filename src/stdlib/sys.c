@@ -72,7 +72,7 @@ static Value f_sys_args(Interp *in, const Node *at, int argc, Value *argv) {
     Value aval = val_array(a);
     gc_push_root(in, aval);
     for (int i = 0; i < l_script_argc; i++) {
-        array_push(a, val_str(str_new(in, l_script_argv[i], strlen(l_script_argv[i]))));
+        array_push(in, a, val_str(str_new(in, l_script_argv[i], strlen(l_script_argv[i]))));
     }
     gc_pop_roots(in, 1);
     return aval;

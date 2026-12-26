@@ -636,8 +636,15 @@ static void compile_node(Compiler *c, const Node *n) {
         }
         if (c->current_loop->break_count + 1 > c->current_loop->break_cap) {
             int old_cap = c->current_loop->break_cap;
-            c->current_loop->break_cap = old_cap < 4 ? 4 : old_cap * 2;
-            c->current_loop->break_jumps = realloc(c->current_loop->break_jumps, c->current_loop->break_cap * sizeof(int));
+            int new_cap = old_cap < 4 ? 4 : old_cap * 2;
+            int *jumps = (int *)realloc(c->current_loop->break_jumps,
+                                        sizeof(int) * (size_t)new_cap);
+            if (!jumps) {
+                fprintf(stderr, "[compiler] break 跳转表扩容失败 (cap=%d)\n", new_cap);
+                exit(1);
+            }
+            c->current_loop->break_jumps = jumps;
+            c->current_loop->break_cap = new_cap;
         }
         c->current_loop->break_jumps[c->current_loop->break_count++] = emit_jump(c, OP_JUMP, line, col);
         break;
@@ -661,9 +668,15 @@ static void compile_node(Compiler *c, const Node *n) {
             /* for 循环: 步进代码尚未生成, 先占位, 循环体编译完再回填 */
             if (c->current_loop->continue_count + 1 > c->current_loop->continue_cap) {
                 int old_cap = c->current_loop->continue_cap;
-                c->current_loop->continue_cap = old_cap < 4 ? 4 : old_cap * 2;
-                c->current_loop->continue_jumps = realloc(c->current_loop->continue_jumps,
-                                                          c->current_loop->continue_cap * sizeof(int));
+                int new_cap = old_cap < 4 ? 4 : old_cap * 2;
+                int *jumps = (int *)realloc(c->current_loop->continue_jumps,
+                                            sizeof(int) * (size_t)new_cap);
+                if (!jumps) {
+                    fprintf(stderr, "[compiler] continue 跳转表扩容失败 (cap=%d)\n", new_cap);
+                    exit(1);
+                }
+                c->current_loop->continue_jumps = jumps;
+                c->current_loop->continue_cap = new_cap;
             }
             c->current_loop->continue_jumps[c->current_loop->continue_count++] =
                 emit_jump(c, OP_JUMP, line, col);

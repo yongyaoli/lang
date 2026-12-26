@@ -177,7 +177,7 @@ static Value f_split(Interp *in, const Node *at, int argc, Value *argv) {
             size_t n = utf8_len((unsigned char)*s), rem = strlen(s);
             if (n > rem) n = rem;
             Str *sub = str_new(in, s, n);
-            array_push(a, val_str(sub));
+            array_push(in, a, val_str(sub));
             s += n;
         }
         gc_pop_roots(in, 3);
@@ -187,11 +187,11 @@ static Value f_split(Interp *in, const Node *at, int argc, Value *argv) {
         const char *p = strstr(s, sep);
         if (!p) {
             Str *sub = str_new(in, s, strlen(s));
-            array_push(a, val_str(sub));
+            array_push(in, a, val_str(sub));
             break;
         }
         Str *sub = str_new(in, s, (size_t)(p - s));
-        array_push(a, val_str(sub));
+        array_push(in, a, val_str(sub));
         s = p + sl;
     }
     gc_pop_roots(in, 3);
@@ -412,7 +412,7 @@ static Value f_range(Interp *in, const Node *at, int argc, Value *argv) {
     gc_push_root(in, aval);
     for (double x = from; step > 0 ? x < to : x > to; x += step) {
         if (a->count >= MAX_RANGE) rt_error(in, at, "range() 元素太多(上限 %d)", MAX_RANGE);
-        array_push(a, all_int ? val_int((int32_t)x) : val_num(x));
+        array_push(in, a, all_int ? val_int((int32_t)x) : val_num(x));
     }
     gc_pop_roots(in, 1);
     return aval;
@@ -429,7 +429,7 @@ static Value f_slice(Interp *in, const Node *at, int argc, Value *argv) {
     Array *a = array_new(in);
     Value aval = val_array(a);
     gc_push_root(in, aval);
-    for (int i = s; i < e; i++) array_push(a, src->items[i]);
+    for (int i = s; i < e; i++) array_push(in, a, src->items[i]);
     gc_pop_roots(in, 2);
     return aval;
 }
@@ -442,7 +442,7 @@ static Value f_reverse(Interp *in, const Node *at, int argc, Value *argv) {
     Array *a = array_new(in);
     Value aval = val_array(a);
     gc_push_root(in, aval);
-    for (int i = src->count - 1; i >= 0; i--) array_push(a, src->items[i]);
+    for (int i = src->count - 1; i >= 0; i--) array_push(in, a, src->items[i]);
     gc_pop_roots(in, 2);
     return aval;
 }
@@ -473,7 +473,7 @@ static Value f_sort(Interp *in, const Node *at, int argc, Value *argv) {
     Array *a = array_new(in);
     Value aval = val_array(a);
     gc_push_root(in, aval);
-    for (int i = 0; i < src->count; i++) array_push(a, src->items[i]);
+    for (int i = 0; i < src->count; i++) array_push(in, a, src->items[i]);
     if (a->count <= 1) {
         gc_pop_roots(in, fn.type != V_NIL ? 3 : 2);
         return aval;
@@ -537,7 +537,7 @@ static Value f_map(Interp *in, const Node *at, int argc, Value *argv) {
     for (int i = 0; i < src->count; i++) {
         Value arg = src->items[i];
         Value out = interp_call(in, at, fn, 1, &arg);
-        array_push(res, out);
+        array_push(in, res, out);
     }
 
     gc_pop_roots(in, 3);
@@ -564,7 +564,7 @@ static Value f_filter(Interp *in, const Node *at, int argc, Value *argv) {
         Value arg = src->items[i];
         Value out = interp_call(in, at, fn, 1, &arg);
         if (is_truthy(out)) {
-            array_push(res, arg);
+            array_push(in, res, arg);
         }
     }
 

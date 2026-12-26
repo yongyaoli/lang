@@ -147,9 +147,9 @@ Func *func_new(Interp *in, const Node *decl, Env *closure);
 Func *func_proto_new(Interp *in, Proto *proto);
 NativeObj *obj_new(Interp *in, const ObjClass *cls);
 
-void array_push(Array *a, Value v);
+void array_push(Interp *in, Array *a, Value v);
 Value *map_get(const Map *m, const char *key);   /* 找不到返回 NULL */
-void map_set(Map *m, Str *key, Value v);
+void map_set(Interp *in, Map *m, Str *key, Value v);
 int map_remove(Map *m, const char *key);         /* 删除键, 存在返回 1 */
 
 /* 语义 */

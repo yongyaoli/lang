@@ -7,16 +7,29 @@
 
 void nodelist_push(NodeList *l, Node *n) {
     if (l->count == l->cap) {
-        l->cap = l->cap ? l->cap * 2 : 4;
-        l->items = realloc(l->items, sizeof(Node *) * (size_t)l->cap);
+        int newcap = l->cap ? l->cap * 2 : 4;
+        /* 用临时指针接收: 失败时保留旧 items 与 cap, 绝不写 NULL 触发 StoreProhibited */
+        Node **items = (Node **)realloc(l->items, sizeof(Node *) * (size_t)newcap);
+        if (!items) {
+            fprintf(stderr, "[AST] 节点列表扩容失败 (cap=%d)\n", newcap);
+            exit(1);
+        }
+        l->items = items;
+        l->cap = newcap;
     }
     l->items[l->count++] = n;
 }
 
 void namelist_push(NameList *l, char *s) {
     if (l->count == l->cap) {
-        l->cap = l->cap ? l->cap * 2 : 4;
-        l->items = realloc(l->items, sizeof(char *) * (size_t)l->cap);
+        int newcap = l->cap ? l->cap * 2 : 4;
+        char **items = (char **)realloc(l->items, sizeof(char *) * (size_t)newcap);
+        if (!items) {
+            fprintf(stderr, "[AST] 名称列表扩容失败 (cap=%d)\n", newcap);
+            exit(1);
+        }
+        l->items = items;
+        l->cap = newcap;
     }
     l->items[l->count++] = s;
 }
